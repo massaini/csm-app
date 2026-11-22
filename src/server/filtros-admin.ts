@@ -50,9 +50,39 @@ export const esquemaFiltrosHistorico = z
   })
   .refine((f) => f.diaInicio <= f.diaFim, { message: 'período invertido' });
 
+/* RF34 — Confirmações de Disponibilidade */
+
+export const STATUS_CONFIRMACAO = ['CONFIRMADO', 'NAO_CONFIRMADO', 'SEM_RESPOSTA'] as const;
+export type StatusConfirmacao = (typeof STATUS_CONFIRMACAO)[number];
+export const COLUNAS_CONFIRMACAO = ['dia', 'nome', 'galpao', 'status', 'horario'] as const;
+export type ColunaConfirmacao = (typeof COLUNAS_CONFIRMACAO)[number];
+
+/** RF34-CA2: o período aceita no máximo 31 dias (motoristas × dias vira muitas linhas). */
+export const MAX_DIAS_CONFIRMACOES = 31;
+
+export const esquemaFiltrosConfirmacoes = z
+  .object({
+    texto: z.string().trim().max(60).default(''),
+    galpaoIds: z.array(z.number().int().positive()).max(100).default([]),
+    status: z.array(z.enum(STATUS_CONFIRMACAO)).max(3).default([]),
+    /** sem período, vale o dia da janela atual ("amanhã") */
+    diaInicio: dia.optional(),
+    diaFim: dia.optional(),
+    pagina: z.number().int().min(1).max(10_000).optional(),
+    ordem: z
+      .object({ coluna: z.enum(COLUNAS_CONFIRMACAO), direcao: z.enum(['asc', 'desc']) })
+      .optional(),
+  })
+  .refine((f) => !f.diaInicio || !f.diaFim || f.diaInicio <= f.diaFim, {
+    message: 'período invertido',
+  });
+
+export type FiltrosConfirmacoes = z.input<typeof esquemaFiltrosConfirmacoes>;
+
 export const esquemaConsulta = z.discriminatedUnion('tela', [
   z.object({ tela: z.literal('fila-ao-vivo'), filtros: esquemaFiltrosFila }),
   z.object({ tela: z.literal('historico'), filtros: esquemaFiltrosHistorico }),
+  z.object({ tela: z.literal('confirmacoes'), filtros: esquemaFiltrosConfirmacoes }),
 ]);
 
 export type Consulta = z.input<typeof esquemaConsulta>;

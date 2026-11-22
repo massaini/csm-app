@@ -12,8 +12,8 @@ front end (PRD §13, itens FE-01 a FE-12) está concluída. **O staging está pu
 (seção 6)**; falta validá-lo em aparelhos reais (push, instalação do PWA e GPS só se provam em HTTPS
 num celular de verdade) e então criar o ambiente de produção.
 
-Escopo do ciclo: **só a Fila** (motorista + painel). Disponibilidade, Demonstrativo/Acareação e
-Google Sheets estão fora e aparecem como "Em breve".
+Escopo do ciclo: **a Fila** (motorista + painel) e, desde a v0.8 do PRD, a **Disponibilidade**
+(RF32–RF35). Demonstrativo/Acareação e Google Sheets estão fora e aparecem como "Em breve".
 
 ## 2. Como rodar localmente
 
@@ -114,7 +114,22 @@ O detalhe do que foi inspecionado e alterado em cada item da revisão está em `
     `20261116000000_regiao_bairros`); `nome` continua sendo o texto exibido, com os bairros juntos.
   - Configurações saíram do menu e viraram a seção "Configurações da fila" no fim da Fila ao Vivo
     (RF26-CA3). `/admin/configuracoes` redireciona para `/admin#configuracoes`, com a seção aberta.
-- PRD está na **v0.7**; os desvios em relação ao Figma validado pelo cliente estão no §10.6.
+- **Disponibilidade (PRD v0.8, 2026-11-22):**
+  - Motorista (`/disponibilidade`, aba da Tab Bar): responde para o dia seguinte até a virada
+    (`HORA_VIRADA`, "até 23:59") e pode trocar a resposta até lá (P31). Até 4 h depois da virada
+    ainda envia, com o aviso "Fora do prazo" e "Enviar mesmo assim" (sem anunciar o limite das
+    04:00); essas respostas ficam com `foraDoPrazo` e um "i" amarelo no painel (P34). Nome e CPF vêm do
+    cadastro; o telefone é editável e atualiza o cadastro (P32). Só informativa: não mexe na fila
+    (P33). A tela mostra as últimas 7 respostas (RF33).
+  - Painel `/admin/confirmacoes` (RF34): Confirmado / Não confirmado / Sem resposta por motorista e
+    dia, KPIs, filtros, paginação e Exportar (sem CPF).
+  - Lembrete (RF35): no job de 30 s, a partir do horário de "Configurações da fila" (padrão 18:00),
+    um push por dia para quem não respondeu; a linha `LembreteDisponibilidade` do dia é a trava
+    contra envio duplo com duas instâncias. Sem chaves VAPID, o envio só registra erro no log.
+  - Código: `src/server/disponibilidade.ts`, `src/app/disponibilidade/`,
+    `src/app/admin/(painel)/confirmacoes/`; migrações `20261122000000_disponibilidade` e
+    `20261122010000_disponibilidade_fora_do_prazo`.
+- PRD está na **v0.8**; os desvios em relação ao Figma validado pelo cliente estão no §10.6.
 
 ## 5. Qualidade (última verificação completa)
 
@@ -162,7 +177,7 @@ o teste se o console do navegador registrar erro ou aviso não declarado).
    `/termos`) e a média diária de atendimentos de DS SDE e SP-R-D228 (P27, não bloqueia o desenvolvimento).
 6. **Produção:** repetir o roteiro, definir o `SUPERADMIN_*` real, conferir o backup diário do
    Postgres e cadastrar bancadas, regiões e motoristas reais pelo painel.
-7. **Depois do MVP** (fora do escopo atual): Disponibilidade, Demonstrativo/Acareação, integração
+7. **Depois do MVP** (fora do escopo atual): Demonstrativo/Acareação, integração
    com Google Sheets.
 
 ## 8. Regras de trabalho

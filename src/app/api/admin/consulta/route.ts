@@ -3,6 +3,7 @@ import { relogioApp } from '@/server/relogio';
 import { db } from '@/server/db';
 import { esquemaConsulta } from '@/server/filtros-admin';
 import { usuarioAtual } from '@/server/http-sessao';
+import { confirmacoes } from '@/server/disponibilidade';
 import { filaAoVivo, historico } from '@/server/painel';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +18,12 @@ export async function POST(req: Request) {
   if (!consulta.success) return NextResponse.json({ erro: 'filtros_invalidos' }, { status: 400 });
 
   const deps = { db, clock: relogioApp };
-  const { tela, filtros } = consulta.data;
+  const c = consulta.data;
   const dados =
-    tela === 'fila-ao-vivo' ? await filaAoVivo(deps, filtros) : await historico(deps, filtros);
+    c.tela === 'fila-ao-vivo'
+      ? await filaAoVivo(deps, c.filtros)
+      : c.tela === 'historico'
+        ? await historico(deps, c.filtros)
+        : await confirmacoes(deps, c.filtros);
   return NextResponse.json(dados, { headers: { 'Cache-Control': 'no-store' } });
 }

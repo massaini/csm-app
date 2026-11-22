@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.7 — Ajustes do painel: paginação, exclusões, Bancadas e Regiões separadas, bairros por região (P29, P30) |
-| Data | 2026-11-16 |
+| Versão | 0.8 — Disponibilidade do motorista, painel Confirmações e lembrete por push (RF32–RF35, P31–P34) |
+| Data | 2026-11-22 |
 | Escopo | MVP: Fila (app do motorista + painel admin) |
 | Fonte de UI | Figma `TSxGXyq7qLD3K4aCGtfjZD` (protótipo validado pelo cliente) |
 | Status | Aguardando aprovação final |
@@ -35,7 +35,7 @@ Linha de base (dados do cliente):
 | Atendimentos/dia — F SDR 03 | média 20,2 (mín. 12, máx. 24) |
 | Atendimentos/dia — DS AET | média 41,8 (mín. 11, máx. 59) |
 
-Disponibilidade e demonstrativo (hoje enviado por WhatsApp, um a um) ficam para fases seguintes (5.3).
+O demonstrativo (hoje enviado por WhatsApp, um a um) fica para uma fase seguinte (5.3). A disponibilidade do dia seguinte entrou na v0.8 (RF32–RF35).
 
 ## 3. Público-Alvo
 
@@ -61,6 +61,7 @@ Motorista:
 5. Acompanhar o atendimento e concluí-lo.
 6. Cancelar a própria senha enquanto aguarda.
 7. Ver o histórico dos próprios atendimentos.
+8. Informar, até a virada, se trabalha no dia seguinte e em qual galpão; ver as respostas anteriores (RF32, RF33).
 
 Administrador:
 8. Fila ao Vivo: chamar, confirmar chegada e concluir.
@@ -69,6 +70,7 @@ Administrador:
 11. Bancadas, regiões e mapeamento região → bancada por galpão (tela simples).
 12. Configurações operacionais.
 13. Super-admin: gestão de administradores.
+14. Confirmações de Disponibilidade: quem vem, quem não vem e quem não respondeu, por dia (RF34), com lembrete por push para quem não respondeu (RF35).
 
 ### 5.2 Funcionalidades Secundárias (MVP, não bloqueiam o fluxo principal)
 
@@ -78,7 +80,6 @@ Administrador:
 
 ### 5.3 Fora de Escopo (este ciclo)
 
-- Disponibilidade (`62:140`…`63:256`) e o dashboard Confirmações de Disponibilidade.
 - Demonstrativo, Acareação e IDs descontados (`105:372`, `106:510`, `276:532`), dashboards Demonstrativos, Acareações e Extrato do motorista, e a integração com Google Sheets.
 - App nativo / APK. Notificação por SMS/WhatsApp.
 - Recuperação de senha self-service (só o admin redefine).
@@ -109,7 +110,9 @@ Administrador:
 | `Senha` | ver tabela abaixo |
 | `ContadorSenha` | (`galpaoId`, `dia`) → último número |
 | `LiberacaoGeofence` | motorista, admin, `criadaEm`, `expiraEm` (fim do dia operacional), `usadaEm` |
-| `Configuracao` | `toleranciaMin` (5), `carenciaSeg` (30), `tempoPadraoMin` (15), `ocupacaoMaxMin` (120) |
+| `Configuracao` | `toleranciaMin` (5), `carenciaSeg` (30), `tempoPadraoMin` (15), `ocupacaoMaxMin` (120), `lembreteDisponibilidade` ("18:00") |
+| `Disponibilidade` | motorista, `dia` (dia operacional em que vai ou não trabalhar), `disponivel`, galpão (só se disponível), snapshot `motoristaNome`/`galpaoNome`, `foraDoPrazo` (última resposta depois do prazo, RF32-CA6), `respondidaEm` (1ª resposta), `atualizadaEm` (última); única por (motorista, dia) |
+| `LembreteDisponibilidade` | `dia` (chave: um lembrete por dia operacional), `enviadoEm`, `enviados` |
 | `PushSubscription` | `endpoint` (único), chaves, motorista, `atualizadaEm` |
 | `EnvioPush` | senha, subscription, `enviadoEm`, status HTTP do serviço de push |
 | `Sessao` | usuário, tipo, hash do token, `criadaEm`, `expiraEm` |
@@ -362,13 +365,13 @@ Leitura com `enableHighAccuracy: true`, `maximumAge: 0`, `timeout: 15 s`, ao abr
 | `/historico`, `/em-breve` | sim |
 
 - **RF16-CA1**: a Tab Bar segue a tabela acima.
-- **RF16-CA2**: as abas Disponibilidade e Demonstrativo abrem `/em-breve` ("Em breve — esta função chega na próxima versão do app").
+- **RF16-CA2**: a aba Demonstrativo abre `/em-breve` ("Em breve — esta função chega na próxima versão do app"). A aba Disponibilidade abre `/disponibilidade` (RF32-CA5); o endereço antigo `/em-breve?aba=disponibilidade` leva para lá.
 
 #### Painel admin
 
 Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
-- **Itens do MVP:** Fila ao Vivo (com as configurações recolhidas no fim, RF26-CA3), Histórico, Motoristas, Bancadas e Regiões (grupo com Bancadas e Regiões, RF25-CA9) e, só para o super-admin, Administradores.
-- **Fases futuras:** Confirmações e Demonstrativos aparecem desabilitados, com "Em breve".
+- **Itens do MVP:** Fila ao Vivo (com as configurações recolhidas no fim, RF26-CA3), Histórico, Motoristas, Bancadas e Regiões (grupo com Bancadas e Regiões, RF25-CA9), Confirmações (RF34) e, só para o super-admin, Administradores.
+- **Fases futuras:** Demonstrativos aparece desabilitado, com "Em breve".
 
 **RF17 — Fila ao Vivo** [`170:26`]
 - **RF17-CA1**: KPIs conforme a tabela da 6.0.
@@ -492,6 +495,31 @@ Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
 - **RF31-CA2**: escolher um campo de opções fechadas (ex.: Status, Galpão) abre um subfiltro com as opções. Cada opção escolhida vira uma etiqueta removível ao lado da barra; opções do mesmo campo se somam (OU) e campos diferentes se combinam (E).
 - **RF31-CA3**: os cabeçalhos das colunas de dados ordenam a lista; o segundo clique inverte a ordem. O cabeçalho ordenado mostra a seta e `aria-sort`.
 - **RF31-CA4**: busca e filtros vão no corpo de requisições POST ou ficam no estado da tela; nada disso entra na URL (RNF02-CA4), com a exceção do id do motorista do RF20-CA7.
+
+**RF32 — Disponibilidade do motorista** [`62:140`, `62:171`, `62:213`, `62:255`, `63:233`, `63:256`]
+- **RF32-CA1**: a tela inicial mostra o dia da disponibilidade por extenso ("Disponibilidade para · Sexta-feira · 25 de setembro de 2026"), o aviso "Responda até hh:mm de hoje." e, se já houver resposta, qual foi. O formulário traz os galpões ativos.
+- **RF32-CA2**: a resposta é para o dia operacional seguinte, no prazo até a próxima virada (`HORA_VIRADA`, padrão 00:00 → "até 23:59"). Até lá, o motorista troca a resposta quantas vezes quiser (uma linha por dia; `respondidaEm` guarda a primeira e `atualizadaEm` a última). Depois da virada, enviar passa a pedir a confirmação do RF32-CA6 (P31).
+- **RF32-CA3**: "Estarei Disponível" exige um galpão ativo; "Não estarei Disponível" não pede galpão. Telefone com DDD (10 ou 11 dígitos). Motorista desativado não responde.
+- **RF32-CA4**: nome e CPF vêm do cadastro e aparecem só para leitura; o telefone vem preenchido e pode ser corrigido ali. Se mudar, o cadastro muda junto e a auditoria registra a troca, sem guardar o número (P32).
+- **RF32-CA5**: o fluxo é: tela inicial ("Enviar Situação de Disponibilidade", ou "Alterar resposta") → formulário (Estarei / Não estarei; o seletor de galpão, com o endereço, só aparece em "Estarei") → confirmação ("Disponibilidade enviada" ou "Indisponibilidade registrada") com "Voltar ao início". O envio segue o RF30 ("Enviando…", repetições e banner de sem conexão). A disponibilidade é só informativa: não muda a geração de senha nem a fila (P33).
+- **RF32-CA6**: nas 4 h seguintes à virada (00:00–03:59 com `HORA_VIRADA` 00:00), o dia que acabou de começar ainda aceita resposta, fora do prazo: a tela inicial mostra "O prazo para responder terminou às 23:59." e, ao enviar, abre a confirmação "Fora do prazo" ("…terminou às 23:59. Sua resposta vai chegar à CSM marcada como fora do prazo.") com "Enviar mesmo assim" e "Cancelar". A resposta grava `foraDoPrazo`. Nenhum texto diz até quando a tolerância vai. Às 04:00 o dia trava (um envio para ele recebe "O prazo para responder esse dia terminou…") e a tela passa ao dia seguinte, de novo no prazo (P34).
+
+**RF33 — Respostas anteriores do motorista**
+- **RF33-CA1**: a tela inicial lista as últimas 7 respostas dos dias anteriores (dia da semana e data, "Disponível · galpão" ou "Não disponível"), da mais recente para a mais antiga. A resposta do dia que está sendo respondido não entra na lista.
+
+**RF34 — Confirmações de Disponibilidade** [`173:245`]
+- **RF34-CA1**: cada motorista ativo aparece com o Status Confirmado (galpão escolhido), Não confirmado ou Sem resposta, e o "Horário da resposta" (última alteração). KPIs: Confirmados, Não confirmados, Sem resposta e Taxa de resposta (respondidos ÷ total, em %).
+- **RF34-CA2**: o período padrão é o dia que os motoristas estão respondendo agora, com o subtítulo "Para <dia da semana>, <data> · Prazo: hoje às hh:mm". Atalhos: Amanhã, Hoje, Ontem e Últimos 7 dias, ou intervalo personalizado. Com mais de um dia, cada linha é motorista × dia (coluna Dia); o período vai até 31 dias e o resto é cortado, com aviso no subtítulo.
+- **RF34-CA3**: busca por Nome e filtros de Galpão e Situação no padrão do RF31; eles filtram a tabela, não os KPIs (que são do período). Colunas ordenáveis (no servidor) e paginação de 50.
+- **RF34-CA4**: quem respondeu e depois foi desativado continua aparecendo nos dias em que respondeu; desativado sem resposta não aparece.
+- **RF34-CA5**: "Exportar" baixa todas as linhas do filtro (Dia, Motorista, Galpão, Situação, Horário da resposta), sem CPF, no formato do RF22.
+- **RF34-CA6**: o item "Confirmações" do menu lateral abre a tela (deixa de ser "Em breve"); ela recarrega sozinha a cada 15 s.
+- **RF34-CA7**: quem respondeu fora do prazo (RF32-CA6) tem um "i" amarelo de informação ao lado do Status ("Respondeu fora do prazo"), e o CSV ganha a coluna "Fora do prazo". Na madrugada, enquanto o dia da janela já passou do prazo, o subtítulo diz "Prazo encerrado às 23:59".
+
+**RF35 — Lembrete de disponibilidade**
+- **RF35-CA1**: a partir do horário configurado (padrão 18:00, São Paulo) e até a virada, o sistema manda o push "Disponibilidade de amanhã — Você vai trabalhar <dia>, dd/mm? Responda até hh:mm." para cada motorista ativo que ainda não respondeu o dia seguinte, em todas as inscrições dele. `urgency: normal`, TTL até a virada, `Topic` curto (RF18-CA4). Inscrição recusada com 404/410 é apagada.
+- **RF35-CA2**: sai no máximo um lembrete por dia operacional, mesmo com duas instâncias rodando o job ao mesmo tempo (a linha de `LembreteDisponibilidade` do dia é a trava). Roda no mesmo job de 30 s da varredura.
+- **RF35-CA3**: o horário do lembrete fica em "Configurações da fila" (RF26), no formato hh:mm, com auditoria do valor anterior e do novo.
 
 ### 6.2 Requisitos Não Funcionais
 
@@ -631,7 +659,9 @@ Todas as métricas saem do banco, exceto a adoção.
 | `/termos` | Termos de uso | — |
 | `/fila` | Gerar senha, Aguardando, Chamado, Em atendimento, telas de resultado | `233:440`, `12:2`, `13:2`, `144:447`, `18:2`, `19:2`, `19:35` |
 | `/historico` | Histórico | `19:64` |
-| `/em-breve` | Abas futuras | — |
+| `/em-breve` | Aba Demonstrativo (fase futura) | — |
+| `/disponibilidade` | Disponibilidade do dia seguinte (RF32, RF33) | `62:140`…`63:256` |
+| `/admin/confirmacoes` | Confirmações de Disponibilidade (RF34) | `173:245` |
 | `/admin/login` | Login admin | — |
 | `/admin` | Fila ao Vivo | `170:26` |
 | `/admin/historico` | Histórico (senhas e atendimentos) | `171:95`, `172:170` |
@@ -671,9 +701,9 @@ Regra: **todo CA tem um teste com o ID no nome** (ex.: `it('RF13-CA2: aceita Est
 
 | Camada | CAs |
 |---|---|
-| **Unit** (Vitest, `Clock` falso) | Toda a 6.0 (fórmulas, KPIs, arredondamento, dia operacional e quinzena, incluindo 23:30 de São Paulo, código, transições, status efetivo). RF01-CA5 · RF05-CA5 · RF08-CA1 · RF09-CA1, CA2, CA3, CA6 · RF11-CA1 · RF13-CA1, CA7 · RF17-CA11 · RF22-CA3, CA4 · RNF04-CA4 |
-| **Integração** (Vitest + Postgres, `Clock` falso) | RF01-CA2, CA3, CA4 · RF02-CA1, CA2, CA4 · RF03-CA1, CA2 · RF04-CA1, CA2 · RF05-CA2 · RF06-CA1, CA2, CA3 · RF07-CA1, CA2, CA3, CA4 · RF08-CA2, CA3, CA4, CA5 · RF09-CA5, CA7, CA8 · RF10-CA1 a CA7 · RF12-CA2, CA3 · RF13-CA2, CA3, CA5, CA6 · RF15-CA1, CA2 · RF17-CA1, CA2, CA3, CA4, CA6, CA7 · RF18-CA1 a CA6 · RF19-CA1, CA2, CA3 · RF20-CA1, CA2, CA3, CA4, CA6 · RF22-CA2, CA5 · RF24-CA1 a CA7, CA9 · RF31-CA1, CA2, CA3 · RF25-CA1 a CA6, CA8 · RF26-CA1, CA2 · RF27-CA1, CA2, CA3, CA4, CA5 · RF28-CA1, CA2, CA3 · RF29-CA1 · RF30-CA3 · RNF01-CA2 · RNF02-CA1, CA2, CA3, CA4 · RNF06-CA1 |
-| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9 · RF26-CA3 · RF31-CA4 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RNF04-CA1, CA2 |
+| **Unit** (Vitest, `Clock` falso) | Toda a 6.0 (fórmulas, KPIs, arredondamento, dia operacional e quinzena, incluindo 23:30 de São Paulo, código, transições, status efetivo). RF01-CA5 · RF05-CA5 · RF08-CA1 · RF09-CA1, CA2, CA3, CA6 · RF11-CA1 · RF13-CA1, CA7 · RF17-CA11 · RF22-CA3, CA4 · RF32-CA1, CA2 · RF35-CA1 · RNF04-CA4 |
+| **Integração** (Vitest + Postgres, `Clock` falso) | RF01-CA2, CA3, CA4 · RF02-CA1, CA2, CA4 · RF03-CA1, CA2 · RF04-CA1, CA2 · RF05-CA2 · RF06-CA1, CA2, CA3 · RF07-CA1, CA2, CA3, CA4 · RF08-CA2, CA3, CA4, CA5 · RF09-CA5, CA7, CA8 · RF10-CA1 a CA7 · RF12-CA2, CA3 · RF13-CA2, CA3, CA5, CA6 · RF15-CA1, CA2 · RF17-CA1, CA2, CA3, CA4, CA6, CA7 · RF18-CA1 a CA6 · RF19-CA1, CA2, CA3 · RF20-CA1, CA2, CA3, CA4, CA6 · RF22-CA2, CA5 · RF24-CA1 a CA7, CA9 · RF31-CA1, CA2, CA3 · RF25-CA1 a CA6, CA8 · RF26-CA1, CA2 · RF27-CA1, CA2, CA3, CA4, CA5 · RF32-CA1 a CA4, CA6 · RF33-CA1 · RF34-CA1 a CA5, CA7 · RF35-CA1, CA2, CA3 · RF28-CA1, CA2, CA3 · RF29-CA1 · RF30-CA3 · RNF01-CA2 · RNF02-CA1, CA2, CA3, CA4 · RNF06-CA1 |
+| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9 · RF26-CA3 · RF31-CA4 · RF32-CA1, CA5 · RF34-CA6 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RNF04-CA1, CA2 |
 | **Carga** (`test:load`) | RNF01-CA3 |
 | **Manual** (`docs/checklist-manual.md`) | RF05-CA4 · RF23-CA1 · RNF01-CA4 · RNF02-CA5 · RNF04-CA3, com push e instalação reais em 1 Android e 1 iPhone |
 
@@ -790,6 +820,8 @@ Novos, feitos com os tokens e componentes acima:
 - Listagens do admin: a barra de filtros do Figma dá lugar à busca com "Filtrar por", etiquetas e cabeçalhos ordenáveis (RF31).
 - Motoristas: ações no menu "⋮" da linha (RF24-CA8).
 - Dados de exemplo de `170:26`: prefixo por galpão (P02) e posição por bancada, em vez de "A-" e 1º/2º/3º globais.
+- Disponibilidade (`62:140`…`63:256`): nome e CPF só leitura, vindos do cadastro (P32); a tela inicial ganha "Sua resposta", "Alterar resposta" e "Últimas respostas" (RF33); o seletor de galpão tem os 5 galpões ativos; "Não estarei Disponível" marcado usa texto escuro sobre o vermelho (branco dá contraste 3,76, abaixo do WCAG AA).
+- `173:245`: a barra de filtros dá lugar à busca do RF31; o período padrão é o dia que está sendo respondido; Galpão aparece só para Confirmado ("—" nos demais), porque "Não estarei" não pede galpão.
 
 ---
 
@@ -828,6 +860,10 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | P27 | B28 | Média diária de atendimentos em DS SDE e SP-R-D228? | a CSM informa antes do go-live; não bloqueia o desenvolvimento |
 | P28 | — | Precisamos de duas telas de histórico (senhas e atendimentos)? | **✔** unificar em "Histórico" com filtro de Status; o motorista ganha "Ver histórico" (decisão do responsável pelo produto, 2026-11-14) |
 | P29 | — | O mesmo código de região pode atender bairros diferentes (545 · Paranapiacaba e 545 · Represa Billings)? | **✔** sim: o código é único e guarda uma lista de bairros; adicionar um bairro a um código existente não cria outra região (decisão do responsável pelo produto, 2026-11-16) |
+| P31 | — | Até quando o motorista responde a disponibilidade, e pode mudar? | **✔** para o dia seguinte, até a virada (23:59 com `HORA_VIRADA` 00:00); muda quantas vezes quiser até lá e depois trava (decisão do responsável pelo produto, 2026-11-22) |
+| P32 | — | O formulário pede nome, CPF e telefone, mas o motorista já está logado. | **✔** nome e CPF vêm do cadastro, só leitura; o telefone é editável e atualiza o cadastro (2026-11-22) |
+| P34 | — | Quem passa do prazo pode responder mesmo assim? | **✔** sim, até 4 h depois da virada (04:00), com o aviso de fora do prazo e "Enviar mesmo assim", sem anunciar o limite; o painel destaca essas respostas com um "i" amarelo (decisão do responsável pelo produto, 2026-11-22) |
+| P33 | — | A disponibilidade muda a fila do dia seguinte? | **✔** não: é só informativa, para a CSM planejar o dia (2026-11-22) |
 | P30 | — | Excluir cadastros que já têm histórico? | **✔** não: motorista, administrador, bancada e região só são excluídos sem histórico; com histórico, o caminho é Desativar (decisão do responsável pelo produto, 2026-11-16) |
 
 ---
@@ -842,6 +878,7 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | 0.4 | 2026-11-10 | Segunda revisão adversarial (29 achados). P16, P18 e P19 confirmadas. Perda de vez só depois da carência; escritas persistem a expiração; contrato `CONFLITO` das mutações; `/admin/trocar-senha`; seed só cria; virada com predicados exatos; `HORA_VIRADA` vira variável de ambiente; KPIs e filtros fechados; 9.6 lista todos os CAs por camada; novos CAs (RF04-CA3, RF08-CA6, RF10-CA6/CA7, RF17-CA10, RF18-CA6, RF20-CA6, RF21-CA5, RF23-CA3, RF25-CA6, RNF06-CA1); P25–P27. |
 | 0.5 | 2026-11-11 | P25 confirmada: bancada atende um por vez, então chamar para bancada ocupada é bloqueado (RF18-CA6, RF17-CA5) em vez de apenas avisar. P26: 180 motoristas. |
 | 0.6 | 2026-11-14 | Pedidos pós-revisão: Histórico unificado (RF20, P28; RF21 incorporado), RF31 (busca, filtros e ordenação das listagens), menu "⋮" de Motoristas (RF24-CA8), edição do nome do admin (RF27-CA4), checklist de revisão do front end (§13). |
+| 0.8 | 2026-11-22 | Disponibilidade sai do "fora de escopo": tela do motorista com prazo até a virada, troca de resposta e envio fora do prazo até 4 h depois, com confirmação e destaque no painel (RF32, RF34-CA7, P31–P34), respostas anteriores (RF33), painel Confirmações de Disponibilidade (RF34) e lembrete diário por push para quem não respondeu (RF35); modelos `Disponibilidade` e `LembreteDisponibilidade`, `Configuracao.lembreteDisponibilidade`; RF16-CA2 só para Demonstrativo. Respostas de disponibilidade contam como histórico na exclusão de motorista (RF24-CA9). |
 | 0.7 | 2026-11-16 | Ajustes pedidos para o painel: paginação na Fila ao Vivo (RF17-CA11) e barra de paginação sempre visível no Histórico (RF20-CA4); excluir motorista só pelo super-admin (RF24-CA9), excluir bancada e região (RF25-CA8) e excluir administrador (RF27-CA5), sempre sem histórico (P30); Bancadas e Regiões em duas telas com grupo no menu lateral (RF25-CA9); região com vários bairros por código (RF25-CA2, RF25-CA6, P29; coluna `Regiao.bairros`); Configurações vira seção da Fila ao Vivo (RF26-CA3). |
 
 ---

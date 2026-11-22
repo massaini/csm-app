@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { codigoSenha, limitesDoDia, quinzenaDoDia, ultimosDias } from './dia';
+import {
+  codigoSenha,
+  janelaDaDisponibilidade,
+  lembreteLiberado,
+  limitesDoDia,
+  quinzenaDoDia,
+  somarDiasAoDia,
+  ultimosDias,
+} from './dia';
 
 const iso = (d: Date) => d.toISOString();
 
@@ -53,5 +61,60 @@ describe('código da senha', () => {
     expect(codigoSenha('A', 1)).toBe('A-001');
     expect(codigoSenha('E', 42)).toBe('E-042');
     expect(codigoSenha('B', 1000)).toBe('B-1000');
+  });
+});
+
+describe('disponibilidade', () => {
+  it('RF32-CA2: responde para o dia seguinte, no prazo até 23:59 de hoje', () => {
+    // 12:00 e 23:59 de 24/09 em São Paulo: responde para 25/09, no prazo
+    expect(janelaDaDisponibilidade(new Date('2026-09-24T15:00:00Z'))).toMatchObject({
+      dia: '2026-09-25',
+      foraDoPrazo: false,
+    });
+    const ultima = janelaDaDisponibilidade(new Date('2026-09-25T02:59:59Z'));
+    expect(ultima).toMatchObject({ dia: '2026-09-25', foraDoPrazo: false });
+    expect(iso(ultima.prazo)).toBe('2026-09-25T03:00:00.000Z');
+    expect(iso(ultima.limite)).toBe('2026-09-25T07:00:00.000Z');
+  });
+
+  it('RF32-CA6: de 00:00 a 03:59 o dia ainda aceita resposta, fora do prazo; às 04:00 passa ao seguinte', () => {
+    expect(janelaDaDisponibilidade(new Date('2026-09-25T03:00:00Z'))).toMatchObject({
+      dia: '2026-09-25',
+      foraDoPrazo: true,
+    });
+    expect(janelaDaDisponibilidade(new Date('2026-09-25T06:59:59Z'))).toMatchObject({
+      dia: '2026-09-25',
+      foraDoPrazo: true,
+    });
+    expect(janelaDaDisponibilidade(new Date('2026-09-25T07:00:00Z'))).toMatchObject({
+      dia: '2026-09-26',
+      foraDoPrazo: false,
+    });
+    // com virada às 04:00, a tolerância vai até as 08:00
+    expect(janelaDaDisponibilidade(new Date('2026-09-25T10:30:00Z'), '04:00')).toMatchObject({
+      dia: '2026-09-25',
+      foraDoPrazo: true,
+    });
+    expect(janelaDaDisponibilidade(new Date('2026-09-25T11:00:00Z'), '04:00').dia).toBe(
+      '2026-09-26',
+    );
+  });
+
+  it('RF32-CA2: virada de mês e de ano', () => {
+    expect(somarDiasAoDia('2026-12-31', 1)).toBe('2027-01-01');
+    expect(somarDiasAoDia('2026-03-01', -1)).toBe('2026-02-28');
+    expect(janelaDaDisponibilidade(new Date('2026-12-31T15:00:00Z')).dia).toBe('2027-01-01');
+  });
+
+  it('RF35-CA1: o lembrete fica liberado do horário configurado até a virada', () => {
+    // 17:59 de São Paulo = 20:59Z; 18:00 = 21:00Z
+    expect(lembreteLiberado(new Date('2026-09-24T20:59:00Z'), '18:00')).toBe(false);
+    expect(lembreteLiberado(new Date('2026-09-24T21:00:00Z'), '18:00')).toBe(true);
+    expect(lembreteLiberado(new Date('2026-09-25T02:59:00Z'), '18:00')).toBe(true);
+    // depois da virada, é outro dia: só a partir das 18:00 de novo
+    expect(lembreteLiberado(new Date('2026-09-25T03:00:00Z'), '18:00')).toBe(false);
+    // com virada às 04:00, um lembrete às 02:00 cai no fim do dia operacional
+    expect(lembreteLiberado(new Date('2026-09-25T04:30:00Z'), '02:00', '04:00')).toBe(false);
+    expect(lembreteLiberado(new Date('2026-09-26T05:30:00Z'), '02:00', '04:00')).toBe(true);
   });
 });

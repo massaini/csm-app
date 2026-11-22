@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  diaPorExtenso,
   formatarContagem,
   formatarCronometro,
   formatarDataHora,
@@ -51,5 +52,17 @@ describe('contagem e cronômetro das telas', () => {
     expect(formatarCronometro(12 * 60_000 + 34_900)).toBe('00:12:34');
     expect(formatarCronometro(3_600_000 + 5_000)).toBe('01:00:05');
     expect(formatarCronometro(-1_000)).toBe('00:00:00');
+  });
+});
+
+describe('dia por extenso', () => {
+  it('RF32-CA1: dia da semana, data por extenso e curta, sem depender do fuso', () => {
+    expect(diaPorExtenso('2026-09-25')).toEqual({
+      semana: 'Sexta-feira',
+      extenso: '25 de setembro de 2026',
+      curto: '25/09',
+    });
+    expect(diaPorExtenso('2027-01-03').semana).toBe('Domingo');
+    expect(diaPorExtenso('2026-03-01').extenso).toBe('1 de março de 2026');
   });
 });

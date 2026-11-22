@@ -10,7 +10,8 @@ export interface InscricaoPush {
 
 export interface OpcoesEnvio {
   TTL: number;
-  urgency: 'high';
+  /** chamada: 'high'; lembrete de disponibilidade: 'normal' */
+  urgency: 'high' | 'normal';
   topic: string;
 }
 

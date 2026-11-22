@@ -59,18 +59,19 @@ model Local {
 }
 
 model Galpao {
-  id               Int             @id @default(autoincrement())
-  nome             String          @unique
+  id               Int               @id @default(autoincrement())
+  nome             String            @unique
   endereco         String
-  prefixoSenha     String          @unique @db.Char(1)
-  ativo            Boolean         @default(true)
+  prefixoSenha     String            @unique @db.Char(1)
+  ativo            Boolean           @default(true)
   localId          Int
-  local            Local           @relation(fields: [localId], references: [id])
+  local            Local             @relation(fields: [localId], references: [id])
   bancadas         Bancada[]
   mapeamentos      RegiaoBancada[]
   senhas           Senha[]
   contadores       ContadorSenha[]
   motoristasUltimo Motorista[]
+  disponibilidades Disponibilidade[]
 }
 
 model Bancada {
@@ -131,10 +132,11 @@ model Motorista {
   ultimoGalpao            Galpao?   @relation(fields: [ultimoGalpaoId], references: [id])
   criadoEm                DateTime  @default(now()) @db.Timestamptz(3)
 
-  senhas     Senha[]
-  liberacoes LiberacaoGeofence[]
-  inscricoes PushSubscription[]
-  sessoes    Sessao[]
+  senhas           Senha[]
+  liberacoes       LiberacaoGeofence[]
+  inscricoes       PushSubscription[]
+  sessoes          Sessao[]
+  disponibilidades Disponibilidade[]
 }
 
 model Admin {
@@ -258,11 +260,69 @@ model LiberacaoGeofence {
  * Linha única (id = 1).
  */
 model Configuracao {
-  id             Int @id @default(1)
-  toleranciaMin  Int @default(5)
-  carenciaSeg    Int @default(30)
-  tempoPadraoMin Int @default(15)
-  ocupacaoMaxMin Int @default(120)
+  id                      Int    @id @default(1)
+  toleranciaMin           Int    @default(5)
+  carenciaSeg             Int    @default(30)
+  tempoPadraoMin          Int    @default(15)
+  ocupacaoMaxMin          Int    @default(120)
+  /**
+   * RF35: horário (São Paulo, "hh:mm") do lembrete para quem não respondeu a disponibilidade
+   */
+  lembreteDisponibilidade String @default("18:00") @db.VarChar(5)
+}
+
+/**
+ * RF32 — resposta do motorista para um dia: uma por (motorista, dia), alterável até a virada
+ * anterior ao dia (P31). Só informativa: não muda a fila (P33).
+ */
+model Disponibilidade {
+  id          Int       @id @default(autoincrement())
+  motoristaId Int
+  motorista   Motorista @relation(fields: [motoristaId], references: [id])
+  /**
+   * dia operacional em que o motorista vai (ou não) trabalhar, "AAAA-MM-DD"
+   */
+  dia         String    @db.VarChar(10)
+  disponivel  Boolean
+  /**
+   * só quando `disponivel`
+   */
+  galpaoId    Int?
+  galpao      Galpao?   @relation(fields: [galpaoId], references: [id])
+
+  /**
+   * RF32-CA6: a última resposta saiu depois do prazo (00:00–04:00), com "Enviar mesmo assim"
+   */
+  foraDoPrazo Boolean @default(false)
+
+  // snapshot, como na Senha: editar cadastros não muda respostas antigas
+  motoristaNome String
+  galpaoNome    String?
+
+  /**
+   * primeira resposta para o dia
+   */
+  respondidaEm DateTime @db.Timestamptz(3)
+  /**
+   * última alteração (é o "Horário da resposta" do painel)
+   */
+  atualizadaEm DateTime @db.Timestamptz(3)
+
+  @@unique([motoristaId, dia])
+  @@index([dia])
+}
+
+/**
+ * RF35-CA2 — um lembrete por dia operacional: o INSERT desta linha é a trava que impede dois
+ * envios quando duas instâncias rodam o job (o Railway sobrepõe deploys).
+ */
+model LembreteDisponibilidade {
+  /**
+   * dia operacional em que o lembrete saiu (pede a resposta do dia seguinte)
+   */
+  dia       String   @id @db.VarChar(10)
+  enviadoEm DateTime @db.Timestamptz(3)
+  enviados  Int      @default(0)
 }
 
 model PushSubscription {

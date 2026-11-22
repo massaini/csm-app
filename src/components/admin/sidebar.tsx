@@ -107,7 +107,7 @@ const ITENS: Item[] = [
     icone: 'administradores',
     apenasSuper: true,
   },
-  { href: '#confirmacoes', rotulo: 'Confirmações', icone: 'confirmacoes', emBreve: true },
+  { href: '/admin/confirmacoes', rotulo: 'Confirmações', icone: 'confirmacoes' },
   { href: '#demonstrativos', rotulo: 'Demonstrativos', icone: 'demonstrativos', emBreve: true },
 ];
 

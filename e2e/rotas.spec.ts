@@ -42,7 +42,7 @@ test('FE-05: os links das telas do motorista levam a rotas que existem', async (
   await conferirLinks(page, ['/login', '/instalar', '/termos']);
   await entrarMotorista(page, CPF.joao);
   await expect(page).toHaveURL(/\/fila$/);
-  const links = await conferirLinks(page, ['/fila', '/historico', '/em-breve']);
+  const links = await conferirLinks(page, ['/fila', '/historico', '/em-breve', '/disponibilidade']);
   expect([...links]).toEqual(expect.arrayContaining(['/fila', '/historico']));
 });
 
@@ -51,13 +51,14 @@ test('FE-05: os links do painel levam a rotas que existem', async ({ browser }) 
   await entrarAdmin(admin);
   // em Bancadas o grupo "Bancadas e Regiões" já vem aberto, com os dois subitens visíveis
   const links = await conferirLinks(admin, ['/admin/bancadas']);
-  // as 6 telas da barra lateral do super-admin: Fila ao Vivo, Histórico, Motoristas,
-  // Bancadas, Regiões e Administradores
+  // as 7 telas da barra lateral do super-admin: Fila ao Vivo, Histórico, Motoristas,
+  // Bancadas, Regiões, Administradores e Confirmações
   expect([...links].sort()).toEqual(
     [
       '/admin',
       '/admin/administradores',
       '/admin/bancadas',
+      '/admin/confirmacoes',
       '/admin/historico',
       '/admin/motoristas',
       '/admin/regioes',

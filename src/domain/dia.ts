@@ -118,3 +118,67 @@ export function ultimosDias(dia: string, n: number): { diaInicio: string; diaFim
 export function codigoSenha(prefixo: string, numero: number): string {
   return `${prefixo}-${pad(numero, 3)}`;
 }
+
+/** "AAAA-MM-DD" somado de `n` dias (negativo volta). */
+export function somarDiasAoDia(dia: string, n: number): string {
+  const [ano, mes, d] = dia.split('-').map(Number);
+  const r = somarDias(ano, mes, d, n);
+  return dataParaString(r.ano, r.mes, r.dia);
+}
+
+/** RF32-CA6: depois do prazo, a resposta do dia ainda é aceita por 4 h, marcada como fora do prazo. */
+export const ATRASO_TOLERADO_MS = 4 * 3_600_000;
+
+export interface JanelaDaDisponibilidade {
+  /** dia operacional para o qual o motorista responde */
+  dia: string;
+  /** fim do prazo normal (exclusivo): a virada que abre `dia` ("até 23:59") */
+  prazo: Date;
+  /** fim da tolerância (exclusivo): `prazo` + 4 h. Depois disso, `dia` trava */
+  limite: Date;
+  /** já passou do prazo: só aceita com a confirmação "Enviar mesmo assim" */
+  foraDoPrazo: boolean;
+}
+
+/**
+ * RF32-CA2 / RF32-CA6 — a disponibilidade é para o dia operacional seguinte, no prazo até a
+ * próxima virada (`HORA_VIRADA`, padrão 00:00 → "até 23:59"). Nas 4 h depois da virada, o dia
+ * que acabou de começar ainda aceita resposta, fora do prazo; só a partir daí a tela passa ao
+ * dia seguinte e o dia anterior trava.
+ */
+export function janelaDaDisponibilidade(
+  agora: Date,
+  horaVirada = '00:00',
+): JanelaDaDisponibilidade {
+  const hoje = limitesDoDia(agora, horaVirada);
+  if (agora.getTime() < hoje.inicio.getTime() + ATRASO_TOLERADO_MS) {
+    return {
+      dia: hoje.dia,
+      prazo: hoje.inicio,
+      limite: new Date(hoje.inicio.getTime() + ATRASO_TOLERADO_MS),
+      foraDoPrazo: true,
+    };
+  }
+  return {
+    dia: somarDiasAoDia(hoje.dia, 1),
+    prazo: hoje.fim,
+    limite: new Date(hoje.fim.getTime() + ATRASO_TOLERADO_MS),
+    foraDoPrazo: false,
+  };
+}
+
+/**
+ * RF35-CA1 — o lembrete do dia operacional atual vale a partir do primeiro `hhmm` (horário de
+ * São Paulo) depois do início do dia, até a virada.
+ */
+export function lembreteLiberado(agora: Date, hhmm: string, horaVirada = '00:00'): boolean {
+  const { hora, minuto } = paraHoraVirada(hhmm);
+  const hoje = limitesDoDia(agora, horaVirada);
+  const [ano, mes, dia] = hoje.dia.split('-').map(Number);
+  let inicio = localParaUtc(ano, mes, dia, hora, minuto);
+  if (inicio < hoje.inicio) {
+    const p = somarDias(ano, mes, dia, 1);
+    inicio = localParaUtc(p.ano, p.mes, p.dia, hora, minuto);
+  }
+  return agora >= inicio && agora < hoje.fim;
+}

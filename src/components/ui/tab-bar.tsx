@@ -36,7 +36,7 @@ function Icone({ aba }: { aba: Aba }) {
 
 const ABAS: { aba: Aba; rotulo: string; href: string }[] = [
   { aba: 'fila', rotulo: 'Fila', href: '/fila' },
-  { aba: 'disponibilidade', rotulo: 'Disponibilidade', href: '/em-breve?aba=disponibilidade' },
+  { aba: 'disponibilidade', rotulo: 'Disponibilidade', href: '/disponibilidade' },
   { aba: 'demonstrativo', rotulo: 'Demonstrativo', href: '/em-breve?aba=demonstrativo' },
 ];
 

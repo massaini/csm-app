@@ -22,3 +22,4 @@ ida para produção e registrar data, aparelho e resultado. Enquanto um item est
 | Android: instalar, ativar notificações, bloquear a tela, admin chama → a notificação chega e abre `/fila` no toque. | [ ] pendente |
 | iPhone instalado: o mesmo roteiro. | [ ] pendente |
 | Negar a permissão → a tela Aguardando mostra o aviso "Notificações desativadas". | [ ] pendente |
+| Lembrete de disponibilidade (complementa RF35-CA1): com um motorista sem resposta para amanhã, ajustar o horário em "Configurações da fila" para 1 min à frente → a notificação "Disponibilidade de amanhã" chega e abre `/disponibilidade` no toque; não chega de novo no mesmo dia. | [ ] pendente |

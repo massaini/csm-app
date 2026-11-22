@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## State of the repo
 
-**CSM Fila Digital** — a digital queue for truck drivers at CSM (road freight carrier): drivers generate a password ("senha") at the yard, follow their position and get called to a loading bench ("bancada"); admins run the queue from a web panel. Scope of the current cycle: **MVP da Fila only** (driver PWA + admin panel). Availability, Demonstrativo/Acareação and Google Sheets are out of scope.
+**CSM Fila Digital** — a digital queue for truck drivers at CSM (road freight carrier): drivers generate a password ("senha") at the yard, follow their position and get called to a loading bench ("bancada"); admins run the queue from a web panel. Scope of the current cycle: **MVP da Fila** (driver PWA + admin panel) plus **Disponibilidade** (PRD v0.8, RF32–RF35: the driver answers until the day rollover whether they work the next day and at which galpão; admin panel Confirmações; daily push reminder). Demonstrativo/Acareação and Google Sheets are out of scope.
 
 The MVP is **built and tested locally** (driver PWA + admin panel, real time, push, registrations, history, CSV export) and the front-end review is done. **Staging is deployed on Railway (every push to `main` redeploys it); what remains is real-device validation and the production environment.** Current status, run instructions, pitfalls and the ordered next steps live in **`docs/ANDAMENTO.md` — read it first**; `progress.txt` is the diary of the front-end review (PRD §13).
 

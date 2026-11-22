@@ -88,6 +88,14 @@ test('FE-03: telas da fila do motorista sem violações WCAG A/AA', async ({ bro
     await page.goto(rota);
     await auditar(page, rota);
   }
+  await page.goto('/disponibilidade');
+  await auditar(page, '/disponibilidade');
+  await page.getByRole('button', { name: 'Enviar Situação de Disponibilidade' }).click();
+  await page.getByRole('radio', { name: 'Estarei Disponível', exact: true }).click();
+  await auditar(page, '/disponibilidade (formulário)');
+  await page.getByRole('radio', { name: 'Não estarei Disponível' }).click();
+  await auditar(page, '/disponibilidade (formulário, não estarei)');
+  await page.goto('/fila');
 
   await gerarSenhaPelaTela(page);
   await auditar(page, '/fila (aguardando)');
@@ -133,6 +141,7 @@ test('FE-03: telas do painel sem violações WCAG A/AA', async ({ browser }) => 
     '/admin/motoristas',
     '/admin/bancadas',
     '/admin/regioes',
+    '/admin/confirmacoes',
     '/admin/administradores',
   ]) {
     await admin.goto(rota);

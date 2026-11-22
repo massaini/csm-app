@@ -233,11 +233,13 @@ export async function excluirMotorista(
   }
   const m = await deps.db.motorista.findUnique({
     where: { id },
-    include: { _count: { select: { senhas: true, liberacoes: true } } },
+    include: { _count: { select: { senhas: true, liberacoes: true, disponibilidades: true } } },
   });
   if (!m) return { ok: true };
   const recusa = `Não é possível excluir: ${m.nome} já tem histórico de senhas. Use Desativar.`;
-  if (m._count.senhas + m._count.liberacoes > 0) return falha({ geral: recusa });
+  // respostas de disponibilidade também são histórico (RF34): o painel precisa delas
+  const { senhas, liberacoes, disponibilidades } = m._count;
+  if (senhas + liberacoes + disponibilidades > 0) return falha({ geral: recusa });
   const r = await excluirOuRecusar(() => deps.db.motorista.delete({ where: { id } }), recusa);
   if (r.ok) {
     await auditar(deps, ator.id, 'cadastro.motorista.excluir', 'MOTORISTA', id, { nome: m.nome });
@@ -645,6 +647,11 @@ export const esquemaConfiguracao = z.object({
   tempoPadraoMin: z.coerce.number().int().min(1).max(120),
   ocupacaoMaxMin: z.coerce.number().int().min(30).max(480),
   raios: z.record(z.string(), z.coerce.number().int().min(50).max(2000)),
+  /** RF35-CA3: "hh:mm" do lembrete de disponibilidade; ausente = não muda */
+  lembreteDisponibilidade: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
 });
 
 export async function lerConfiguracoes(deps: AuthDeps) {
@@ -662,6 +669,7 @@ export async function lerConfiguracoes(deps: AuthDeps) {
     carenciaSeg: cfg.carenciaSeg,
     tempoPadraoMin: cfg.tempoPadraoMin,
     ocupacaoMaxMin: cfg.ocupacaoMaxMin,
+    lembreteDisponibilidade: cfg.lembreteDisponibilidade,
     locais: locais.map((l) => ({
       id: l.id,
       nome: l.nome,
@@ -682,7 +690,10 @@ export async function salvarConfiguracoes(
     const erros: Erros = {};
     for (const i of v.error.issues) {
       const campo = i.path[0] === 'raios' ? `raio-${String(i.path[1])}` : String(i.path[0]);
-      erros[campo] ??= 'Valor fora do limite permitido';
+      erros[campo] ??=
+        campo === 'lembreteDisponibilidade'
+          ? 'Use o formato hh:mm'
+          : 'Valor fora do limite permitido';
     }
     return falha(erros);
   }
@@ -694,7 +705,16 @@ export async function salvarConfiguracoes(
       await tx.local.update({ where: { id: Number(localId) }, data: { raioMetros } });
     }
   });
-  const mudancas: Record<string, { antes: number; depois: number }> = {};
+  const mudancas: Record<string, { antes: number | string; depois: number | string }> = {};
+  if (
+    cfg.lembreteDisponibilidade !== undefined &&
+    cfg.lembreteDisponibilidade !== antes.lembreteDisponibilidade
+  ) {
+    mudancas.lembreteDisponibilidade = {
+      antes: antes.lembreteDisponibilidade,
+      depois: cfg.lembreteDisponibilidade,
+    };
+  }
   for (const k of ['toleranciaMin', 'carenciaSeg', 'tempoPadraoMin', 'ocupacaoMaxMin'] as const) {
     if (antes[k] !== cfg[k]) mudancas[k] = { antes: antes[k], depois: cfg[k] };
   }

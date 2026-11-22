@@ -34,14 +34,54 @@ test('RF08-CA6 / RF16-CA1: cabeçalho com nome e "Histórico"; Tab Bar na fila e
   await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toBeVisible();
 });
 
-test('RF16-CA2: Disponibilidade e Demonstrativo abrem "Em breve"', async ({ browser }) => {
+test('RF16-CA2: Demonstrativo abre "Em breve"', async ({ browser }) => {
   const page = await (await contextoMotorista(browser)).newPage();
   await naFila(page);
-  for (const aba of ['Disponibilidade', 'Demonstrativo']) {
-    await page.getByRole('link', { name: aba }).click();
-    await expect(page.getByRole('heading', { name: 'Em breve' })).toBeVisible();
-    await expect(page.getByRole('link', { name: aba })).toHaveAttribute('aria-current', 'page');
-  }
+  await page.getByRole('link', { name: 'Demonstrativo' }).click();
+  await expect(page.getByRole('heading', { name: 'Em breve' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Demonstrativo' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+});
+
+test('RF32-CA1 / RF32-CA5: a aba Disponibilidade responde o dia seguinte e mostra a confirmação', async ({
+  browser,
+}) => {
+  const page = await (await contextoMotorista(browser)).newPage();
+  await naFila(page);
+  await page.getByRole('link', { name: 'Disponibilidade' }).click();
+  await expect(page).toHaveURL(/\/disponibilidade$/);
+  await expect(page.getByRole('heading', { name: 'Disponibilidade' })).toBeVisible();
+  await expect(page.getByText('Disponibilidade para')).toBeVisible();
+  await expect(page.getByText(/Responda até \d{2}:\d{2} de hoje\./)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Enviar Situação de Disponibilidade' }).click();
+  // nome e CPF vêm do cadastro, só leitura; "Enviar" espera a escolha
+  await expect(page.getByLabel('Nome completo')).toHaveValue('João da Silva');
+  await expect(page.getByLabel('Nome completo')).toHaveAttribute('readonly', '');
+  await expect(page.getByRole('button', { name: 'Enviar', exact: true })).toBeDisabled();
+  await expect(page.getByText('Galpão de carregamento')).toHaveCount(0);
+
+  await page.getByRole('radio', { name: 'Estarei Disponível', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'F SDR' })).toBeChecked();
+  await expect(page.getByText('Av. André Ramalho, 89')).toBeVisible();
+  await page.getByLabel('Número de telefone').fill('11987654321');
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Disponibilidade enviada' })).toBeVisible();
+
+  // de volta ao início, a resposta aparece e pode ser trocada até o prazo
+  await page.getByRole('button', { name: 'Voltar ao início' }).click();
+  await expect(page.getByText('Estarei disponível')).toBeVisible();
+  await page.getByRole('button', { name: 'Alterar resposta' }).click();
+  await page.getByRole('radio', { name: 'Não estarei Disponível' }).click();
+  await expect(page.getByText('Galpão de carregamento')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Indisponibilidade registrada' })).toBeVisible();
+
+  // o link antigo da aba leva para a tela nova
+  await page.goto('/em-breve?aba=disponibilidade');
+  await expect(page).toHaveURL(/\/disponibilidade$/);
 });
 
 test('RF09-CA4: sem permissão de localização, chip "Localização indisponível" e botão bloqueado', async ({
@@ -156,7 +196,15 @@ for (const largura of [360, 430]) {
     const page = await (await contextoMotorista(browser, { largura })).newPage();
     await page.goto('/login');
     await naFila(page);
-    for (const rota of ['/login', '/instalar', '/termos', '/fila', '/historico', '/em-breve']) {
+    for (const rota of [
+      '/login',
+      '/instalar',
+      '/termos',
+      '/fila',
+      '/historico',
+      '/em-breve',
+      '/disponibilidade',
+    ]) {
       if (rota === '/login') continue; // já logado: /login redireciona
       await page.goto(rota);
       await page.waitForLoadState('networkidle');

@@ -56,6 +56,7 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
     tempoPadraoMin: String(inicial.tempoPadraoMin),
     ocupacaoMaxMin: String(inicial.ocupacaoMaxMin),
   });
+  const [lembrete, setLembrete] = useState(inicial.lembreteDisponibilidade);
   const [raios, setRaios] = useState(
     Object.fromEntries(inicial.locais.map((l) => [String(l.id), String(l.raioMetros)])),
   );
@@ -74,7 +75,9 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
   async function enviar(e: FormEvent) {
     e.preventDefault();
     setEstado('salvando');
-    const r = await tentar(() => salvarConfiguracoes({ ...valores, raios }));
+    const r = await tentar(() =>
+      salvarConfiguracoes({ ...valores, raios, lembreteDisponibilidade: lembrete }),
+    );
     if (!r) {
       setErros({ geral: FALHA_AO_ENVIAR });
       setEstado('ocioso');
@@ -103,7 +106,10 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
             pátio. Toda alteração fica registrada na auditoria.
           </span>
         </span>
-        <span aria-hidden className="t-body-m text-text-muted transition-transform group-open:rotate-180">
+        <span
+          aria-hidden
+          className="t-body-m text-text-muted transition-transform group-open:rotate-180"
+        >
           ▾
         </span>
       </summary>
@@ -157,6 +163,28 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
                 <p className="t-caption mt-xs text-text-muted">{l.galpoes.join(' · ')}</p>
               </div>
             ))}
+          </div>
+        </Card>
+
+        <Card>
+          <p className="t-overline text-text-muted">Disponibilidade</p>
+          <div className="mt-base grid grid-cols-2 gap-base">
+            <div>
+              <Field
+                label="Lembrete para quem não respondeu (hh:mm)"
+                name="lembreteDisponibilidade"
+                type="time"
+                value={lembrete}
+                onChange={(e) => {
+                  setEstado('ocioso');
+                  setLembrete(e.target.value);
+                }}
+                erro={erros.lembreteDisponibilidade}
+              />
+              <p className="t-caption mt-xs text-text-muted">
+                Uma vez por dia, a partir deste horário, por notificação no celular.
+              </p>
+            </div>
           </div>
         </Card>
 

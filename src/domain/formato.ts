@@ -52,3 +52,41 @@ export function formatarCronometro(ms: number): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(Math.floor(s / 3600))}:${p(Math.floor((s % 3600) / 60))}:${p(s % 60)}`;
 }
+
+const SEMANA = [
+  'Domingo',
+  'Segunda-feira',
+  'Terça-feira',
+  'Quarta-feira',
+  'Quinta-feira',
+  'Sexta-feira',
+  'Sábado',
+];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/**
+ * RF32-CA1 — "2026-09-25" → semana "Sexta-feira", extenso "25 de setembro de 2026", curto
+ * "25/09". O dia é uma data de calendário: não passa por fuso.
+ */
+export function diaPorExtenso(dia: string): { semana: string; extenso: string; curto: string } {
+  const [a, m, d] = dia.split('-').map(Number);
+  const semana = SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+  return {
+    semana,
+    extenso: `${d} de ${MESES[m - 1]} de ${a}`,
+    curto: `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`,
+  };
+}

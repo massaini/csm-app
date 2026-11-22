@@ -76,6 +76,7 @@ test('RNF04-CA2: telas do admin sem rolagem horizontal da página a 1280 px', as
     '/admin/motoristas',
     '/admin/bancadas',
     '/admin/regioes',
+    '/admin/confirmacoes',
     '/admin/administradores',
   ]) {
     await admin.goto(rota);
@@ -285,4 +286,74 @@ test('RF25-CA2: o mesmo código de região ganha outro bairro pela tela', async 
   await expect(
     admin.getByRole('cell', { name: '545 · Paranapiacaba, Represa Billings' }),
   ).toBeVisible();
+});
+
+test('RF34-CA6: "Confirmações" abre o painel com a resposta do motorista do dia seguinte', async ({
+  browser,
+}) => {
+  const motorista = await (await contextoMotorista(browser)).newPage();
+  await entrarMotorista(motorista, CPF.joao);
+  await expect(motorista).toHaveURL(/\/fila$/);
+  await motorista.goto('/disponibilidade');
+  await motorista.getByRole('button', { name: 'Enviar Situação de Disponibilidade' }).click();
+  await motorista.getByRole('radio', { name: 'Estarei Disponível', exact: true }).click();
+  await motorista.getByLabel('Número de telefone').fill('11987654321');
+  await motorista.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(motorista.getByRole('heading', { name: 'Disponibilidade enviada' })).toBeVisible();
+
+  const admin = await (await contextoAdmin(browser)).newPage();
+  await entrarAdmin(admin);
+  await admin.getByRole('link', { name: 'Confirmações' }).click();
+  await expect(admin).toHaveURL(/\/admin\/confirmacoes$/);
+  await expect(
+    admin.getByRole('heading', { level: 1, name: 'Confirmações de Disponibilidade' }),
+  ).toBeVisible();
+  await expect(admin.getByText(/Prazo: hoje às \d{2}:\d{2}/)).toBeVisible();
+  const joao = admin.getByRole('row').filter({ hasText: 'João da Silva' });
+  await expect(joao.getByText('Confirmado', { exact: true })).toBeVisible();
+  await expect(joao.getByRole('cell', { name: 'F SDR' })).toBeVisible();
+  const maria = admin.getByRole('row').filter({ hasText: 'Maria Souza' });
+  await expect(maria.getByText('Sem resposta')).toBeVisible();
+});
+
+/** Quanto adiantar o relógio do servidor para cair às 01:00 (São Paulo) do dia que está sendo respondido. */
+function ateUmaDaManha(): number {
+  const agora = Date.now();
+  const sp = new Date(agora - 3 * 3_600_000); // São Paulo é UTC-3, sem horário de verão
+  if (sp.getUTCHours() < 4) return 0; // já está na madrugada: o dia de hoje já é fora do prazo
+  return Date.UTC(sp.getUTCFullYear(), sp.getUTCMonth(), sp.getUTCDate() + 1, 4, 0) - agora;
+}
+
+test('RF32-CA6 / RF34-CA7: depois do prazo, "Enviar mesmo assim" grava e o painel mostra o "i"', async ({
+  browser,
+  request,
+}) => {
+  const motorista = await (await contextoMotorista(browser)).newPage();
+  await entrarMotorista(motorista, CPF.joao);
+  await expect(motorista).toHaveURL(/\/fila$/);
+  await motorista.goto('/disponibilidade');
+  await motorista.getByRole('button', { name: 'Enviar Situação de Disponibilidade' }).click();
+  await motorista.getByRole('radio', { name: 'Estarei Disponível', exact: true }).click();
+  await motorista.getByLabel('Número de telefone').fill('11987654321');
+
+  // o formulário ficou aberto e já passou da meia-noite
+  await servidor(request, { adiantarMs: ateUmaDaManha() });
+  await motorista.getByRole('button', { name: 'Enviar', exact: true }).click();
+  const aviso = motorista.getByRole('dialog', { name: 'Fora do prazo' });
+  await expect(aviso).toContainText('terminou às 23:59');
+  await expect(aviso).not.toContainText('04:00'); // a tolerância não é anunciada
+  await aviso.getByRole('button', { name: 'Enviar mesmo assim' }).click();
+  await expect(motorista.getByRole('heading', { name: 'Disponibilidade enviada' })).toBeVisible();
+  await motorista.getByRole('button', { name: 'Voltar ao início' }).click();
+  await expect(motorista.getByText('O prazo para responder terminou às 23:59.')).toBeVisible();
+  await expect(motorista.getByText('Enviada fora do prazo.')).toBeVisible();
+
+  const admin = await (await contextoAdmin(browser)).newPage();
+  await entrarAdmin(admin);
+  await admin.goto('/admin/confirmacoes');
+  await expect(admin.getByText(/Prazo encerrado às 23:59/)).toBeVisible();
+  const joao = admin.getByRole('row').filter({ hasText: 'João da Silva' });
+  await expect(joao.getByRole('img', { name: 'Respondeu fora do prazo' })).toBeVisible();
+  const maria = admin.getByRole('row').filter({ hasText: 'Maria Souza' });
+  await expect(maria.getByRole('img', { name: 'Respondeu fora do prazo' })).toHaveCount(0);
 });
