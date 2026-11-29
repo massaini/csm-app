@@ -44,7 +44,7 @@ export function EdicaoInline({
   }
   return (
     <form
-      className="flex gap-xs"
+      className="flex flex-wrap gap-xs"
       onSubmit={async (e) => {
         e.preventDefault();
         setEnviando(true);

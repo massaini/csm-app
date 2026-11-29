@@ -109,7 +109,10 @@ test('RF27-CA4: o super-admin edita o próprio nome e o motorista o vê como Con
   await dialogo.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialogo).toBeHidden();
   await expect(admin.getByRole('cell', { name: /^Marcos Tavares/ })).toBeVisible();
+  // o nome aparece com o menu expandido (RNF04-CA5)
+  await admin.getByRole('complementary').hover();
   await expect(admin.getByRole('complementary').getByText('Marcos Tavares')).toBeVisible();
+  await admin.mouse.move(900, 400);
 
   const motorista = await (await contextoMotorista(browser)).newPage();
   await entrarMotorista(motorista, CPF.joao);

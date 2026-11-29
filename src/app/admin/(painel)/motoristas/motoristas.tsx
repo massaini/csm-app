@@ -13,12 +13,13 @@ import {
   type Ordem,
 } from '@/components/admin/busca';
 import { CabecalhoDaTela, FALHA_AO_ENVIAR, Tabela, tentar } from '@/components/admin/comum';
-import { Chip, MensagemDeErro } from '@/components/ui/basicos';
+import { Chip } from '@/components/ui/basicos';
 import { Button } from '@/components/ui/button';
 import { Confirmacao } from '@/components/ui/confirmacao';
 import { Dialogo, SenhaTemporaria } from '@/components/ui/dialogo';
 import { ItemDoMenu, Menu, SeparadorDoMenu } from '@/components/ui/menu';
 import { Field } from '@/components/ui/field';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import { formatarCpf, formatarTelefone } from '@/domain/documentos';
 import type { MotoristaListado } from '@/server/cadastros';
 import {
@@ -180,7 +181,7 @@ export function Motoristas({
             : `${visiveis.length} de ${lista.length} motoristas`
         }
         acao={
-          <Button bloco={false} className="w-[228px]" onClick={() => setEditando('novo')}>
+          <Button bloco={false} className="w-full sm:w-[228px]" onClick={() => setEditando('novo')}>
             + Novo motorista
           </Button>
         }
@@ -193,7 +194,7 @@ export function Motoristas({
           {aviso}
         </p>
       ) : null}
-      {erro ? <MensagemDeErro className="mt-base">{erro}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erro} aoFechar={() => setErro(null)} />
 
       <Tabela
         carregando={false}
@@ -436,7 +437,7 @@ function FormMotorista({
         </select>
         {erros.regiaoId ? <span className="t-body-s text-danger">{erros.regiaoId}</span> : null}
       </label>
-      {erros.geral ? <MensagemDeErro>{erros.geral}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erros.geral} aoFechar={() => setErros({ ...erros, geral: '' })} />
       <div className="mt-sm flex flex-col gap-md">
         <Button type="submit" disabled={salvando}>
           {salvando ? 'Salvando…' : motorista ? 'Salvar' : 'Cadastrar'}

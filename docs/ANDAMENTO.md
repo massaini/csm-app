@@ -134,7 +134,12 @@ O detalhe do que foi inspecionado e alterado em cada item da revisão está em `
   - Código: `src/server/disponibilidade.ts`, `src/app/disponibilidade/`,
     `src/app/admin/(painel)/confirmacoes/`; migrações `20261122000000_disponibilidade` e
     `20261122010000_disponibilidade_fora_do_prazo`.
-- PRD está na **v0.8**; os desvios em relação ao Figma validado pelo cliente estão no §10.6.
+- **Erros em modal, menu e responsividade** (PRD v0.11): falha ou recusa de ação abre
+  `components/ui/modal-de-erro.tsx` (RF36; erro de campo e faixa de sem conexão continuam na tela).
+  O menu do painel é recolhido com mouse a partir de 1024 px (`.menu-trilho` em `globals.css`) e vira
+  ☰ no celular/toque. Abaixo de 1024 px a `Tabela` vira cartões (`.tabela-cartoes`): os rótulos saem
+  das colunas, então linha nova precisa de uma célula por coluna, na mesma ordem.
+- O PRD é a referência de versão; os desvios em relação ao Figma validado pelo cliente estão no §10.6.
 
 ## 5. Qualidade (última verificação completa)
 

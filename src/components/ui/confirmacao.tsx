@@ -37,8 +37,8 @@ export function Confirmacao({
       ref={ref}
       aria-labelledby={`${id}-titulo`}
       aria-describedby={`${id}-texto`}
-      onClose={aoFechar}
-      className="m-auto w-[calc(100%-48px)] max-w-[342px] rounded-lg border border-border-strong bg-surface p-xl text-text-primary backdrop:bg-black/70"
+      onClose={(e) => e.target === e.currentTarget && aoFechar()}
+      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-48px)] max-w-[342px] overflow-y-auto rounded-lg border border-border-strong bg-surface p-xl text-text-primary backdrop:bg-black/70"
     >
       <h2 id={`${id}-titulo`} className="t-title-m">
         {titulo}

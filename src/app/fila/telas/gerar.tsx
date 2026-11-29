@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertBanner, Chip, MensagemDeErro } from '@/components/ui/basicos';
+import { AlertBanner, Chip } from '@/components/ui/basicos';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { mascararPlaca, placaValida } from '@/domain/documentos';
@@ -106,7 +107,7 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
         </div>
         <div className="flex items-start gap-md">
           {/* RF04-CA3: sair também pela tela inicial (sem senha ativa) */}
-          <SairMotorista className="max-w-[180px] items-end text-right" />
+          <SairMotorista />
           <Link
             href="/historico"
             className="t-button-m inline-flex min-h-[44px] items-center rounded-full border border-border-strong px-base text-primary"
@@ -201,7 +202,7 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
         <AlertBanner titulo="Fila estimada agora">{galpao.textoFila}</AlertBanner>
       ) : null}
 
-      {erro ? <MensagemDeErro>{erro}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erro} aoFechar={() => setErro(null)} />
 
       <Button className="mt-sm" disabled={!podeGerar} onClick={() => void gerar()}>
         {fila.enviando ? 'Enviando…' : 'Gerar senha'}

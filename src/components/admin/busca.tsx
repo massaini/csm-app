@@ -99,8 +99,8 @@ export function BarraDeBusca({
 
   return (
     <div className="mt-xl flex flex-col gap-sm">
-      <div className="flex gap-sm">
-        <label className="relative min-w-0 flex-1">
+      <div className="flex flex-col gap-sm sm:flex-row">
+        <label className="relative min-w-0 sm:flex-1">
           <span className="sr-only">Buscar por {campoTexto.rotulo.toLowerCase()}</span>
           <svg
             aria-hidden
@@ -128,7 +128,7 @@ export function BarraDeBusca({
           rotulo="Filtrar por"
           largura={260}
           aoAbrir={() => setNivel(null)}
-          classeDoBotao="t-button-m flex h-[44px] shrink-0 items-center gap-sm rounded-md border border-border-strong bg-surface px-base text-text-primary hover:bg-elevated aria-expanded:border-primary"
+          classeDoBotao="t-button-m flex h-[44px] shrink-0 items-center justify-center gap-sm rounded-md border border-border-strong bg-surface px-base text-text-primary hover:bg-elevated aria-expanded:border-primary"
           conteudoDoBotao={
             <>
               <svg

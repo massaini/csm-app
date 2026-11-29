@@ -32,8 +32,8 @@ export function Dialogo({
     <dialog
       ref={ref}
       aria-labelledby={idTitulo}
-      onClose={aoFechar}
-      className="m-auto w-[calc(100%-48px)] max-w-[420px] rounded-lg border border-border-strong bg-surface p-xl text-text-primary backdrop:bg-black/70"
+      onClose={(e) => e.target === e.currentTarget && aoFechar()}
+      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-48px)] max-w-[420px] overflow-y-auto rounded-lg border border-border-strong bg-surface p-xl text-text-primary backdrop:bg-black/70"
     >
       <h2 id={idTitulo} className="t-title-m mb-base">
         {titulo}

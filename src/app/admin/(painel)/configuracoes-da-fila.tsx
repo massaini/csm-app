@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { FALHA_AO_ENVIAR, tentar } from '@/components/admin/comum';
-import { Card, MensagemDeErro } from '@/components/ui/basicos';
+import { Card } from '@/components/ui/basicos';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import type { lerConfiguracoes } from '@/server/cadastros';
 import { salvarConfiguracoes } from './cadastros-actions';
 
@@ -98,7 +99,7 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
       id="configuracoes"
       className="group mt-2xl rounded-lg border border-border-strong/60"
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-base rounded-lg px-xl py-base hover:bg-elevated/60 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-base rounded-lg px-base py-base hover:bg-elevated/60 sm:px-xl [&::-webkit-details-marker]:hidden">
         <span>
           <span className="t-title-s block">Configurações da fila</span>
           <span className="t-body-s text-text-secondary">
@@ -114,10 +115,14 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
         </span>
       </summary>
 
-      <form onSubmit={enviar} noValidate className="flex flex-col gap-xl px-xl pb-xl pt-base">
+      <form
+        onSubmit={enviar}
+        noValidate
+        className="flex flex-col gap-xl px-base pb-xl pt-base sm:px-xl"
+      >
         <Card>
           <p className="t-overline text-text-muted">Fila e chamada</p>
-          <div className="mt-base grid grid-cols-2 gap-base">
+          <div className="mt-base grid grid-cols-1 gap-base sm:grid-cols-2">
             {CAMPOS.map((c) => (
               <div key={c.chave}>
                 <Field
@@ -144,7 +149,7 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
           <p className="t-body-s mt-xs text-text-secondary">
             Galpões no mesmo endereço compartilham o raio. Entre 50 e 2000 metros.
           </p>
-          <div className="mt-base grid grid-cols-3 gap-base">
+          <div className="mt-base grid grid-cols-1 gap-base md:grid-cols-3">
             {inicial.locais.map((l) => (
               <div key={l.id}>
                 <Field
@@ -168,7 +173,7 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
 
         <Card>
           <p className="t-overline text-text-muted">Disponibilidade</p>
-          <div className="mt-base grid grid-cols-2 gap-base">
+          <div className="mt-base grid grid-cols-1 gap-base sm:grid-cols-2">
             <div>
               <Field
                 label="Lembrete para quem não respondeu (hh:mm)"
@@ -188,11 +193,11 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
           </div>
         </Card>
 
-        <div className="flex items-center gap-base">
+        <div className="flex flex-col gap-base sm:flex-row sm:items-center">
           <Button
             type="submit"
             bloco={false}
-            className="w-[228px]"
+            className="w-full sm:w-[228px]"
             disabled={estado === 'salvando'}
           >
             {estado === 'salvando' ? 'Salvando…' : 'Salvar configurações'}
@@ -202,7 +207,7 @@ export function ConfiguracoesDaFila({ inicial }: { inicial: Cfg }) {
               Configurações salvas.
             </p>
           ) : null}
-          {erros.geral ? <MensagemDeErro>{erros.geral}</MensagemDeErro> : null}
+          <ModalDeErro mensagem={erros.geral} aoFechar={() => setErros({ ...erros, geral: '' })} />
         </div>
       </form>
     </details>

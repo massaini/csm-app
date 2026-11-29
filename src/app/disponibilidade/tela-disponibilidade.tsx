@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Confirmacao } from '@/components/ui/confirmacao';
 import { Field } from '@/components/ui/field';
 import { Logo } from '@/components/ui/logo';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import { TabBar } from '@/components/ui/tab-bar';
 import { formatarCpf, formatarTelefone } from '@/domain/documentos';
 import { diaPorExtenso } from '@/domain/formato';
@@ -301,7 +302,7 @@ function Formulario({
         </fieldset>
       ) : null}
 
-      {erros.geral ? <MensagemDeErro>{erros.geral}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erros.geral} aoFechar={() => setErros({ ...erros, geral: '' })} />
       {semConexao ? (
         <div className="flex flex-col gap-sm">
           <MensagemDeErro>{SEM_CONEXAO}</MensagemDeErro>

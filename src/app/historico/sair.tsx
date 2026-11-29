@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import { sairMotorista } from '@/app/acesso-actions';
 import { FLAG_AGORA_NAO, endpointAtual } from '@/components/push-cliente';
-import { MensagemDeErro } from '@/components/ui/basicos';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 
 /** RF04-CA2/CA3 — "Sair" apaga a inscrição de push do aparelho e o "Agora não" (RF05-CA6). */
-export function SairMotorista({ className = 'items-center' }: { className?: string }) {
+export function SairMotorista() {
   const [saindo, setSaindo] = useState(false);
   const [falhou, setFalhou] = useState(false);
   async function sair() {
@@ -28,7 +28,7 @@ export function SairMotorista({ className = 'items-center' }: { className?: stri
     }
   }
   return (
-    <div className={`flex flex-col ${className}`}>
+    <div className="flex flex-col items-center">
       <button
         type="button"
         disabled={saindo}
@@ -37,11 +37,12 @@ export function SairMotorista({ className = 'items-center' }: { className?: stri
       >
         {saindo ? 'Saindo…' : 'Sair'}
       </button>
-      {falhou ? (
-        <MensagemDeErro>
-          Não foi possível sair. Verifique sua internet e tente novamente.
-        </MensagemDeErro>
-      ) : null}
+      <ModalDeErro
+        mensagem={
+          falhou ? 'Não foi possível sair. Verifique sua internet e tente novamente.' : null
+        }
+        aoFechar={() => setFalhou(false)}
+      />
     </div>
   );
 }

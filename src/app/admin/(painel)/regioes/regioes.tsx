@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { CabecalhoDaTela, FALHA_AO_ENVIAR, tentar } from '@/components/admin/comum';
 import { AcoesDoCadastro, BOTAO_FORM, CAMPO, EdicaoInline } from '@/components/admin/edicao';
-import { Card, Chip, MensagemDeErro } from '@/components/ui/basicos';
+import { Card, Chip } from '@/components/ui/basicos';
 import { Confirmacao } from '@/components/ui/confirmacao';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import type { dadosBancadasRegioes, Resultado } from '@/server/cadastros';
 import {
   alterarAtivaRegiao,
@@ -73,7 +74,7 @@ export function Regioes({ dados }: { dados: Dados }) {
         titulo="Regiões"
         subtitulo="Cada código de região atende um ou mais bairros e uma bancada fixa de cada galpão."
       />
-      {erro ? <MensagemDeErro className="mt-base">{erro}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erro} aoFechar={() => setErro(null)} />
       {aviso ? (
         <p role="status" className="t-body-s mt-base text-success">
           {aviso}
@@ -88,7 +89,7 @@ export function Regioes({ dados }: { dados: Dados }) {
           {dados.regioes.map((r) => (
             <li
               key={r.id}
-              className="grid min-h-[52px] grid-cols-[72px_1fr_auto] items-center gap-base px-base py-sm"
+              className="grid min-h-[52px] grid-cols-[auto_1fr] items-center gap-base px-base py-sm sm:grid-cols-[72px_1fr_auto]"
             >
               <span className="t-body-m-strong text-primary">{r.codigo}</span>
               <span className="flex flex-wrap items-center gap-sm">
@@ -117,12 +118,14 @@ export function Regioes({ dados }: { dados: Dados }) {
                 ))}
                 {r.ativa ? null : <Chip tom="neutral">Inativa</Chip>}
               </span>
-              <AcoesDoCadastro
-                ativa={r.ativa}
-                nome={`região ${r.codigo}`}
-                aoAlternar={() => void rodar(() => alterarAtivaRegiao(r.id, !r.ativa))}
-                aoExcluir={() => setExcluindo(r)}
-              />
+              <div className="max-sm:col-span-2 max-sm:justify-self-end">
+                <AcoesDoCadastro
+                  ativa={r.ativa}
+                  nome={`região ${r.codigo}`}
+                  aoAlternar={() => void rodar(() => alterarAtivaRegiao(r.id, !r.ativa))}
+                  aoExcluir={() => setExcluindo(r)}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -136,22 +139,29 @@ export function Regioes({ dados }: { dados: Dados }) {
         Mudar o mapeamento vale para as próximas senhas; as já geradas continuam na bancada
         original.
       </p>
-      <div className="mt-base overflow-x-auto rounded-lg border border-border-strong/60">
-        <table className="w-full text-left">
-          <thead className="bg-elevated">
-            <tr>
-              <th className="t-overline px-base py-md text-text-secondary">Região</th>
+      <div className="tabela-cartoes mt-base overflow-x-auto rounded-lg border border-border-strong/60">
+        <table role="table" className="w-full text-left">
+          <thead role="rowgroup" className="bg-elevated">
+            <tr role="row">
+              <th role="columnheader" className="t-overline px-base py-md text-text-secondary">
+                Região
+              </th>
               {dados.galpoes.map((g) => (
-                <th key={g.id} className="t-overline px-base py-md text-text-secondary">
+                <th
+                  key={g.id}
+                  role="columnheader"
+                  className="t-overline px-base py-md text-text-secondary"
+                >
                   {g.nome}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="[&>tr:nth-child(even)]:bg-surface">
+          <tbody role="rowgroup" className="[&>tr:nth-child(even)]:bg-surface">
             {regioesAtivas.length === 0 ? (
-              <tr>
+              <tr role="row">
                 <td
+                  role="cell"
                   colSpan={dados.galpoes.length + 1}
                   className="t-body-m px-base py-xl text-center text-text-secondary"
                 >
@@ -160,12 +170,12 @@ export function Regioes({ dados }: { dados: Dados }) {
               </tr>
             ) : null}
             {regioesAtivas.map((r) => (
-              <tr key={r.id}>
-                <td className="t-body-m-strong px-base py-sm">
+              <tr key={r.id} role="row">
+                <td role="cell" className="t-body-m-strong px-base py-sm">
                   {r.codigo} · {r.nome}
                 </td>
                 {dados.galpoes.map((g) => (
-                  <td key={g.id} className="px-base py-sm">
+                  <td key={g.id} role="cell" data-rotulo={g.nome} className="px-base py-sm">
                     <select
                       aria-label={`Bancada da região ${r.codigo} no galpão ${g.nome}`}
                       className={CAMPO}
@@ -233,7 +243,7 @@ function NovaRegiao({
       }}
     >
       <div className="flex flex-wrap items-end gap-sm">
-        <label className="flex w-[140px] flex-col gap-xs">
+        <label className="flex w-full flex-col gap-xs sm:w-[140px]">
           <span className="t-overline text-text-muted">Código</span>
           <input
             className={CAMPO}
@@ -243,7 +253,7 @@ function NovaRegiao({
             onChange={(e) => setCodigo(e.target.value)}
           />
         </label>
-        <label className="flex min-w-[240px] flex-1 flex-col gap-xs">
+        <label className="flex w-full flex-col gap-xs sm:w-auto sm:min-w-[240px] sm:flex-1">
           <span className="t-overline text-text-muted">Bairro</span>
           <input
             className={CAMPO}
@@ -254,7 +264,7 @@ function NovaRegiao({
           />
         </label>
         <button
-          className={BOTAO_FORM}
+          className={`${BOTAO_FORM} max-sm:w-full`}
           type="submit"
           disabled={!codigo.trim() || !bairro.trim() || enviando}
         >

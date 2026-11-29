@@ -6,7 +6,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/ui/logo';
 import { FLAG_AGORA_NAO, ativarNotificacoes, iphoneSemInstalar } from '@/components/push-cliente';
-import { MensagemDeErro } from '@/components/ui/basicos';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 
 const nunca = () => () => {};
 
@@ -77,12 +77,14 @@ export function AtivarNotificacoes({ chavePublica }: { chavePublica: string }) {
             {ativando ? 'Ativando…' : 'Ativar notificações'}
           </Button>
         )}
-        {negada ? (
-          <MensagemDeErro>
-            As notificações foram bloqueadas. Mantenha o app aberto para ver a chamada ou libere nas
-            configurações do navegador.
-          </MensagemDeErro>
-        ) : null}
+        <ModalDeErro
+          mensagem={
+            negada
+              ? 'As notificações foram bloqueadas. Mantenha o app aberto para ver a chamada ou libere nas configurações do navegador.'
+              : null
+          }
+          aoFechar={() => setNegada(false)}
+        />
         <button className="t-body-m min-h-[44px] text-text-secondary underline" onClick={agoraNao}>
           Agora não
         </button>

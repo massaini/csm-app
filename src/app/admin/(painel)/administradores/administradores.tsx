@@ -18,11 +18,12 @@ import {
   Tabela,
   tentar,
 } from '@/components/admin/comum';
-import { Chip, MensagemDeErro } from '@/components/ui/basicos';
+import { Chip } from '@/components/ui/basicos';
 import { Button } from '@/components/ui/button';
 import { Confirmacao } from '@/components/ui/confirmacao';
 import { Dialogo, SenhaTemporaria } from '@/components/ui/dialogo';
 import { Field } from '@/components/ui/field';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import { formatarCpf } from '@/domain/documentos';
 import type { listarAdmins } from '@/server/cadastros';
 import {
@@ -142,14 +143,15 @@ export function Administradores({ admins, meuId }: { admins: Admin[]; meuId: num
         titulo="Administradores"
         subtitulo="Só o super-administrador vê esta tela. O super-administrador não pode ser desativado nem excluído."
         acao={
-          <Button bloco={false} className="w-[228px]" onClick={() => setCriando(true)}>
+          <Button bloco={false} className="w-full sm:w-[228px]" onClick={() => setCriando(true)}>
             + Novo administrador
           </Button>
         }
       />
-      {erro ? <MensagemDeErro className="mt-base">{erro}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erro} aoFechar={() => setErro(null)} />
       <BarraDeBusca campos={CAMPOS} estado={busca} aoMudar={setBusca} />
       <Tabela
+        compacta
         carregando={false}
         vazia="Nenhum administrador encontrado"
         ordem={ordem}
@@ -164,26 +166,26 @@ export function Administradores({ admins, meuId }: { admins: Admin[]; meuId: num
       >
         {visiveis.map((a) => (
           <tr key={a.id} className="t-body-m">
-            <td className="t-body-m-strong px-base py-md">
+            <td className="t-body-m-strong px-md py-md">
               {a.nome}
               {a.id === meuId ? (
                 <span className="t-caption ml-sm text-text-muted">(você)</span>
               ) : null}
             </td>
-            <td className="t-body-s whitespace-nowrap px-base py-md tabular-nums text-text-secondary">
+            <td className="t-body-s whitespace-nowrap px-md py-md tabular-nums text-text-secondary">
               {formatarCpf(a.cpf)}
             </td>
-            <td className="px-base py-md">
+            <td className="px-md py-md">
               <Chip tom={a.papel === 'SUPER_ADMIN' ? 'primary' : 'neutral'}>{papel(a)}</Chip>
             </td>
-            <td className="px-base py-md">
+            <td className="px-md py-md">
               <div className="flex gap-xs">
                 {a.ativo ? <Chip tom="success">Ativo</Chip> : <Chip tom="neutral">Inativo</Chip>}
                 {a.ativo && a.deveTrocarSenha ? <Chip tom="warning">Troca pendente</Chip> : null}
               </div>
             </td>
-            <td className="px-base py-md">
-              <div className="flex gap-sm">
+            <td className="px-md py-md">
+              <div className="flex gap-sm max-lg:flex-wrap max-lg:justify-end">
                 <BotaoDaTabela onClick={() => setRenomeando(a)}>Editar nome</BotaoDaTabela>
                 {a.papel === 'SUPER_ADMIN' ? null : a.ativo ? (
                   <>
@@ -300,7 +302,7 @@ function FormAdmin({
         onChange={(e) => setCpf(formatarCpf(e.target.value))}
         erro={erros.cpf}
       />
-      {erros.geral ? <MensagemDeErro>{erros.geral}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erros.geral} aoFechar={() => setErros({ ...erros, geral: '' })} />
       <Button type="submit" disabled={salvando}>
         {salvando ? 'Criando…' : 'Criar administrador'}
       </Button>
@@ -345,7 +347,7 @@ function FormNome({
         onChange={(e) => setNome(e.target.value)}
         erro={erros.nome}
       />
-      {erros.geral ? <MensagemDeErro>{erros.geral}</MensagemDeErro> : null}
+      <ModalDeErro mensagem={erros.geral} aoFechar={() => setErros({ ...erros, geral: '' })} />
       <Button type="submit" disabled={salvando}>
         {salvando ? 'Salvando…' : 'Salvar'}
       </Button>

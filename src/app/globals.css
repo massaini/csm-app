@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* telas com mouse e largura de desktop: menu lateral recolhido (RNF04-CA5) */
+@custom-variant trilho (@media (min-width: 1024px) and (hover: hover));
+
 /* Tokens do Design System (PRD §10 / Figma `01 · Design System`). Tema único escuro. */
 @theme {
   --color-bg: #050b1f;
@@ -152,5 +155,122 @@ body {
     font-size: 15px;
     line-height: 20px;
     font-weight: 600;
+  }
+}
+
+/* Menu lateral do painel: 72 px, expande no hover ou com foco de teclado. `:focus-visible` não
+   vale para cliques, então o menu não fica preso aberto depois de um clique. */
+.menu-trilho {
+  width: 72px;
+  transition:
+    width 150ms ease 120ms,
+    box-shadow 150ms ease 120ms;
+}
+.menu-trilho:hover,
+.menu-trilho:has(:focus-visible) {
+  width: 260px;
+  box-shadow: 12px 0 32px rgb(0 0 0 / 45%);
+}
+.menu-trilho .menu-texto {
+  transition: opacity 150ms ease 120ms;
+}
+.menu-trilho:not(:hover, :has(:focus-visible)) {
+  .menu-texto {
+    opacity: 0;
+  }
+  .menu-subitens {
+    display: none;
+  }
+  .menu-grupo-atual {
+    background: var(--color-elevated);
+  }
+  .menu-logo {
+    padding-inline: 12px;
+  }
+  .menu-logo img {
+    width: 48px !important; /* o Logo define a largura no style */
+    height: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-trilho,
+  .menu-trilho .menu-texto {
+    transition: none;
+  }
+}
+
+/* Listas do painel como cartões abaixo de 1024 px (RNF04-CA7). Fora de @layer de propósito:
+   precisa vencer as classes utilitárias das células. */
+@media (max-width: 1023.98px) {
+  .tabela-cartoes {
+    overflow: visible;
+    border: 0;
+  }
+  .tabela-cartoes table {
+    display: block;
+  }
+  .tabela-cartoes thead {
+    display: none;
+  }
+  .tabela-cartoes tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+  }
+  .tabela-cartoes tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    padding: var(--spacing-base);
+  }
+  .tabela-cartoes tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    column-gap: var(--spacing-sm);
+    min-width: 0;
+    padding: 0;
+    text-align: right;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .tabela-cartoes tbody td:not([data-rotulo]) {
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .tabela-cartoes tbody td[data-rotulo]:not([data-rotulo=''])::before {
+    content: attr(data-rotulo);
+    margin-right: auto;
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--color-text-muted);
+  }
+  .tabela-cartoes tbody td[colspan] {
+    justify-content: center;
+    padding-block: var(--spacing-xl);
+    text-align: center;
+  }
+  .tabela-cartoes tbody tr:has(td[colspan]) {
+    grid-column: 1 / -1;
+  }
+  .tabela-cartoes tbody td button:not([role]) {
+    min-height: 44px;
+  }
+  .tabela-cartoes tbody td select {
+    min-height: 44px;
+    width: 60%;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .tabela-cartoes tbody {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

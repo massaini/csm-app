@@ -20,11 +20,11 @@ import {
   paginar,
   Tabela,
   useAgoraServidor,
-  useAvisoTemporario,
   useConsulta,
 } from '@/components/admin/comum';
 import { Chip, MensagemDeErro } from '@/components/ui/basicos';
 import { Confirmacao } from '@/components/ui/confirmacao';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import { formatarContagem, formatarDia } from '@/domain/formato';
 import type { Consulta } from '@/server/filtros-admin';
 import type { FilaAoVivo as Dados, LinhaFila } from '@/server/painel';
@@ -107,7 +107,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
   const { dados, erro, recarregar } = useConsulta<Dados>(consulta, POLLING_MS);
   const [pendente, setPendente] = useState<Pendente>(null);
   const [enviando, setEnviando] = useState(false);
-  const [aviso, setAviso] = useAvisoTemporario();
+  const [aviso, setAviso] = useState<string | null>(null);
 
   // contagem regressiva das chamadas, pelo relógio do servidor
 
@@ -191,11 +191,12 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
 
       <BarraDeBusca campos={campos} estado={busca} aoMudar={mudarBusca} />
 
-      {aviso || erro ? (
+      {erro ? (
         <MensagemDeErro className="mt-base">
-          {aviso ?? 'Sem conexão com o servidor. Tentando novamente…'}
+          Sem conexão com o servidor. Tentando novamente…
         </MensagemDeErro>
       ) : null}
+      <ModalDeErro mensagem={aviso} aoFechar={() => setAviso(null)} />
 
       <Tabela
         compacta
@@ -251,7 +252,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
                 </button>
               ) : null}
               {l.status === 'CHAMADA' ? (
-                <div className="flex flex-col items-start gap-xs">
+                <div className="flex flex-col items-start gap-xs max-lg:items-end">
                   <ContagemAtePrazo prazoEm={l.prazoEm!} agoraIso={dados!.agora} />
                   <button
                     className="t-button-m h-[36px] whitespace-nowrap rounded-md border border-border-strong px-base text-primary disabled:opacity-50"

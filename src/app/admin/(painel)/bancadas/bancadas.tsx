@@ -3,12 +3,18 @@
 import { useState } from 'react';
 import { CabecalhoDaTela, FALHA_AO_ENVIAR, tentar } from '@/components/admin/comum';
 import { AcoesDoCadastro, EdicaoInline, FormUmCampo } from '@/components/admin/edicao';
-import { Card, Chip, MensagemDeErro } from '@/components/ui/basicos';
+import { Card, Chip } from '@/components/ui/basicos';
 import { Button } from '@/components/ui/button';
 import { Confirmacao } from '@/components/ui/confirmacao';
 import { Dialogo } from '@/components/ui/dialogo';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 import type { dadosBancadasRegioes, Resultado } from '@/server/cadastros';
-import { alterarAtivaBancada, excluirBancada, novaBancada, renomearBancada } from '../cadastros-actions';
+import {
+  alterarAtivaBancada,
+  excluirBancada,
+  novaBancada,
+  renomearBancada,
+} from '../cadastros-actions';
 
 type Dados = Awaited<ReturnType<typeof dadosBancadasRegioes>>;
 type GalpaoDados = Dados['galpoes'][number];
@@ -43,7 +49,7 @@ export function Bancadas({ dados }: { dados: Dados }) {
     return (
       <li
         key={b.id}
-        className="flex min-h-[52px] items-center justify-between gap-sm px-base py-sm"
+        className="flex min-h-[52px] flex-wrap items-center justify-between gap-sm px-base py-sm"
       >
         <span className="flex items-center gap-sm">
           <EdicaoInline
@@ -78,9 +84,8 @@ export function Bancadas({ dados }: { dados: Dados }) {
         titulo="Bancadas"
         subtitulo="Cada galpão tem suas bancadas. Uma bancada atende um motorista por vez."
       />
-      {erro && !galpaoAberto ? <MensagemDeErro className="mt-base">{erro}</MensagemDeErro> : null}
 
-      <div className="mt-xl grid grid-cols-[repeat(auto-fill,minmax(400px,1fr))] gap-base">
+      <div className="mt-xl grid grid-cols-[repeat(auto-fill,minmax(min(100%,400px),1fr))] gap-base">
         {dados.galpoes.map((g) => {
           const ativas = g.bancadas.filter((b) => b.ativa).length;
           return (
@@ -129,7 +134,6 @@ export function Bancadas({ dados }: { dados: Dados }) {
       >
         {galpaoAberto ? (
           <>
-            {erro ? <MensagemDeErro>{erro}</MensagemDeErro> : null}
             <ul className="-mx-base flex max-h-[60dvh] flex-col divide-y divide-border overflow-y-auto border-y border-border">
               {galpaoAberto.bancadas.map((b) => linhaDaBancada(galpaoAberto, b))}
             </ul>
@@ -139,6 +143,8 @@ export function Bancadas({ dados }: { dados: Dados }) {
           </>
         ) : null}
       </Dialogo>
+
+      <ModalDeErro mensagem={erro} aoFechar={() => setErro(null)} />
 
       <Confirmacao
         aberta={excluindo !== null}

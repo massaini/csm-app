@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import { cpfValido, formatarCpf } from '@/domain/documentos';
 import type { EstadoDoFormulario } from '@/app/acesso-actions';
-import { MensagemDeErro } from '@/components/ui/basicos';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 
 type Acao = (estado: EstadoDoFormulario, dados: FormData) => Promise<EstadoDoFormulario>;
 
@@ -14,6 +14,8 @@ export function FormularioLogin({ acao }: { acao: Acao }) {
   const [estado, enviar, pendente] = useActionState(acao, {});
   const [cpf, setCpf] = useState('');
   const [erroLocal, setErroLocal] = useState<string | undefined>();
+  // cada envio devolve um estado novo: a mesma recusa duas vezes reabre o modal
+  const [lido, setLido] = useState<EstadoDoFormulario | null>(null);
 
   // RF01-CA5: CPF inválido mostra o erro no campo sem chamar o servidor
   function aoEnviar(e: FormEvent<HTMLFormElement>) {
@@ -47,7 +49,10 @@ export function FormularioLogin({ acao }: { acao: Acao }) {
           placeholder="••••••••"
           erro={estado.erros?.senha}
         />
-        {estado.erro ? <MensagemDeErro>{estado.erro}</MensagemDeErro> : null}
+        <ModalDeErro
+          mensagem={estado !== lido ? estado.erro : null}
+          aoFechar={() => setLido(estado)}
+        />
       </div>
       <Button type="submit" disabled={pendente}>
         {pendente ? 'Entrando…' : 'Entrar'}

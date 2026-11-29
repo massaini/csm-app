@@ -1,15 +1,17 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import type { EstadoDoFormulario } from '@/app/acesso-actions';
-import { MensagemDeErro } from '@/components/ui/basicos';
+import { ModalDeErro } from '@/components/ui/modal-de-erro';
 
 type Acao = (estado: EstadoDoFormulario, dados: FormData) => Promise<EstadoDoFormulario>;
 
 export function FormularioTrocaDeSenha({ acao }: { acao: Acao }) {
   const [estado, enviar, pendente] = useActionState(acao, {});
+  // cada envio devolve um estado novo: a mesma recusa duas vezes reabre o modal
+  const [lido, setLido] = useState<EstadoDoFormulario | null>(null);
   return (
     <form action={enviar} className="flex flex-1 flex-col" noValidate>
       <div className="flex flex-1 flex-col justify-center gap-md py-2xl">
@@ -34,7 +36,10 @@ export function FormularioTrocaDeSenha({ acao }: { acao: Acao }) {
           autoComplete="new-password"
           erro={estado.erros?.confirma}
         />
-        {estado.erro ? <MensagemDeErro>{estado.erro}</MensagemDeErro> : null}
+        <ModalDeErro
+          mensagem={estado !== lido ? estado.erro : null}
+          aoFechar={() => setLido(estado)}
+        />
       </div>
       <Button type="submit" disabled={pendente}>
         {pendente ? 'Salvando…' : 'Salvar nova senha'}

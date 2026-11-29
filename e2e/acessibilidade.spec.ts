@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  auditar,
   CPF,
   chamarNoPainel,
   contextoAdmin,
@@ -13,41 +13,6 @@ import {
   SENHA_MOTORISTA,
   servidor,
 } from './apoio';
-
-/**
- * Pares de cor abaixo do AA que vêm do Figma validado pelo cliente; o PRD (RNF04, Contraste)
- * manda manter o Figma nesses casos. Qualquer outro par reprova.
- */
-const PARES_DO_FIGMA = [
-  { fg: '#8892a5', bg: '#12315a' }, // text-muted sobre elevated (Option Card selecionado)
-  { fg: '#ef4444', bg: '#0a1f3d' }, // danger sobre surface (botão Danger no overlay 144:447)
-];
-
-function parDoFigma(dados: unknown): boolean {
-  const d = dados as { fgColor?: string; bgColor?: string } | null;
-  return PARES_DO_FIGMA.some((p) => p.fg === d?.fgColor && p.bg === d?.bgColor);
-}
-
-/** Regras WCAG 2.1 níveis A e AA verificadas pelo axe em cada tela. */
-async function auditar(page: Page, tela: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const achados = violations
-    .map((v) => ({
-      ...v,
-      nodes:
-        v.id === 'color-contrast'
-          ? v.nodes.filter((n) => !n.any.some((c) => parDoFigma(c.data)))
-          : v.nodes,
-    }))
-    .filter((v) => v.nodes.length > 0)
-    .map(
-      (v) =>
-        `${tela} · ${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`,
-    );
-  expect.soft(achados, `violações de acessibilidade em ${tela}`).toEqual([]);
-}
 
 test.afterEach(fecharContextos);
 test.beforeEach(async ({ request }) => {

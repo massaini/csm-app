@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.10 — Motorista: máscara da placa, "Sair" em Gerar senha e releitura do GPS |
+| Versão | 0.11 — Erros em modal, menu lateral recolhido e painel responsivo |
 | Data | 2026-11-29 |
 | Escopo | MVP: Fila (app do motorista + painel admin) |
 | Fonte de UI | Figma `TSxGXyq7qLD3K4aCGtfjZD` (protótipo validado pelo cliente) |
@@ -20,7 +20,7 @@ Convenções:
 
 App de fila digital para motoristas no pátio da CSM. O motorista gera a senha pelo celular quando chega ao pátio, acompanha a posição e o tempo estimado, e é avisado por notificação quando for chamado para a bancada. A equipe da CSM acompanha a fila ao vivo e chama os motoristas por um painel web.
 
-Entrega: **PWA** (instalável em Android e iPhone) + **painel admin web (desktop)**, num único projeto Next.js hospedado no Railway.
+Entrega: **PWA** (instalável em Android e iPhone) + **painel admin web** (do celular ao monitor), num único projeto Next.js hospedado no Railway.
 
 ## 2. Problema / Oportunidade
 
@@ -40,7 +40,7 @@ O demonstrativo (hoje enviado por WhatsApp, um a um) fica para uma fase seguinte
 ## 3. Público-Alvo
 
 - **Motorista** — celular Android (maioria) ou iPhone. Tem uma região fixa de atuação (ex.: `500 · Centro de Santo André`), que define a bancada onde carrega em cada galpão.
-- **Administrador** — equipe da CSM, no desktop. Acompanha a fila de todos os galpões, chama motoristas, confirma chegadas, conclui atendimentos e cadastra motoristas, regiões e bancadas.
+- **Administrador** — equipe da CSM, principalmente no desktop (o painel também funciona no celular e no tablet). Acompanha a fila de todos os galpões, chama motoristas, confirma chegadas, conclui atendimentos e cadastra motoristas, regiões e bancadas.
 - **Super-administrador** — um único usuário: tudo que o administrador faz + gestão de administradores.
 
 ## 4. Objetivos do Produto
@@ -369,7 +369,7 @@ Leitura com `enableHighAccuracy: true`, `maximumAge: 0`, `timeout: 15 s`, ao abr
 
 #### Painel admin
 
-Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
+Layout comum (`04 · Administrador`): Sidebar + área de conteúdo. A Sidebar fica recolhida ou vira o menu ☰, conforme a tela (RNF04-CA5/CA6).
 - **Itens do MVP:** Fila ao Vivo (com as configurações recolhidas no fim, RF26-CA3), Histórico, Motoristas, Bancadas e Regiões (grupo com Bancadas e Regiões, RF25-CA9), Confirmações (RF34) e, só para o super-admin, Administradores.
 - **Fases futuras:** Demonstrativos aparece desabilitado, com "Em breve".
 
@@ -521,6 +521,10 @@ Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
 - **RF35-CA2**: sai no máximo um lembrete por dia operacional, mesmo com duas instâncias rodando o job ao mesmo tempo (a linha de `LembreteDisponibilidade` do dia é a trava). Roda no mesmo job de 30 s da varredura.
 - **RF35-CA3**: o horário do lembrete fica em "Configurações da fila" (RF26), no formato hh:mm, com auditoria do valor anterior e do novo.
 
+**RF36 — Erros de ações em modal** (painel e app do motorista)
+- **RF36-CA1**: quando uma ação falha ou é recusada (entrar, trocar a senha, gerar senha, sair, responder a disponibilidade, ativar notificações; no painel, salvar, excluir, chamar, concluir, exportar), abre o modal "Não foi possível concluir" com a mensagem e o botão "Entendi". Ele não fecha sozinho: só por "Entendi" ou Esc. Aberto sobre um formulário em modal, fecha só o erro e o formulário continua preenchido. Repetir a ação com a mesma recusa abre o modal de novo.
+- **RF36-CA2**: não usam o modal os erros de preenchimento (ficam no campo), "Sua região não está configurada" (estado da tela), as faixas de sem conexão (RF30-CA2 e as das listagens do painel) e as mensagens de sucesso.
+
 ### 6.2 Requisitos Não Funcionais
 
 **RNF01 — Performance e atualização**
@@ -543,9 +547,12 @@ Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
 
 **RNF04 — Usabilidade e fidelidade ao Figma**
 - **RNF04-CA1**: telas do motorista sem scroll horizontal de 360 a 430 px; alvos de toque ≥ 44 px.
-- **RNF04-CA2**: telas do admin sem scroll horizontal a partir de 1280 px.
+- **RNF04-CA2**: telas do admin sem scroll horizontal da página a partir de 360 px. Entre 1024 e 1279 px, uma tabela larga pode rolar dentro da própria área; a partir de 1280 px, tudo cabe.
 - **RNF04-CA3**: fidelidade conferida por screenshots do Playwright (390×844 e 1440×900) comparadas lado a lado com o Figma, em checklist manual.
 - **RNF04-CA4**: textos em pt-BR; datas e horas em `America/Sao_Paulo`, formato brasileiro.
+- **RNF04-CA5**: com mouse e tela a partir de 1024 px, o menu lateral fica recolhido (72 px, só ícones) e expande para 260 px ao passar o mouse ou ao receber o foco do teclado, por cima do conteúdo, que não se mexe. Um clique não o deixa preso aberto.
+- **RNF04-CA6**: abaixo de 1024 px ou em tela de toque, o menu vira uma barra no topo com o botão ☰, que abre o menu completo numa lateral; ele fecha ao escolher um item, com Esc, no "×" ou tocando fora.
+- **RNF04-CA7**: abaixo de 1024 px, as listas do painel viram cartões ("rótulo: valor"; uma coluna no celular e duas no tablet), e as que ordenam ganham o botão "Ordenar por" (RF31-CA3). O quadro região → bancada vira um cartão por região.
 - **Contraste:** onde o Figma usa um par abaixo do AA, prevalece o Figma. Exceções registradas: `text-muted` sobre `elevated` (~4,2:1, Option Card selecionado) e `danger` sobre `surface` (~4,4:1, botão Danger do overlay `144:447`). Qualquer outro par segue o AA (4,5:1), verificado pelo axe em `e2e/acessibilidade.spec.ts`.
 
 **RNF05 — Compatibilidade**
@@ -703,7 +710,7 @@ Regra: **todo CA tem um teste com o ID no nome** (ex.: `it('RF13-CA2: aceita Est
 |---|---|
 | **Unit** (Vitest, `Clock` falso) | Toda a 6.0 (fórmulas, KPIs, arredondamento, dia operacional e quinzena, incluindo 23:30 de São Paulo, código, transições, status efetivo). RF01-CA5 · RF05-CA5 · RF08-CA1 · RF09-CA1, CA2, CA3, CA6 · RF11-CA1 · RF13-CA1, CA7 · RF17-CA11 · RF22-CA3, CA4 · RF32-CA1, CA2 · RF35-CA1 · RNF04-CA4 |
 | **Integração** (Vitest + Postgres, `Clock` falso) | RF01-CA2, CA3, CA4 · RF02-CA1, CA2, CA4 · RF03-CA1, CA2 · RF04-CA1, CA2 · RF05-CA2 · RF06-CA1, CA2, CA3 · RF07-CA1, CA2, CA3, CA4 · RF08-CA2, CA3, CA4, CA5 · RF09-CA5, CA7, CA8 · RF10-CA1 a CA7 · RF12-CA2, CA3 · RF13-CA2, CA3, CA5, CA6 · RF15-CA1, CA2 · RF17-CA1, CA2, CA3, CA4, CA6, CA7 · RF18-CA1 a CA6 · RF19-CA1, CA2, CA3 · RF20-CA1, CA2, CA3, CA4, CA6 · RF22-CA2, CA5 · RF24-CA1 a CA7, CA9 · RF31-CA1, CA2, CA3 · RF25-CA1 a CA6, CA8 · RF26-CA1, CA2 · RF27-CA1, CA2, CA3, CA4, CA5 · RF32-CA1 a CA4, CA6 · RF33-CA1 · RF34-CA1 a CA5, CA7 · RF35-CA1, CA2, CA3 · RF28-CA1, CA2, CA3 · RF29-CA1 · RF30-CA3 · RNF01-CA2 · RNF02-CA1, CA2, CA3, CA4 · RNF06-CA1 |
-| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9 · RF26-CA3 · RF31-CA4 · RF32-CA1, CA5 · RF34-CA6 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RNF04-CA1, CA2 |
+| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9 · RF26-CA3 · RF31-CA4 · RF32-CA1, CA5 · RF34-CA6 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RF36-CA1, CA2 · RNF04-CA1, CA2, CA5, CA6, CA7 |
 | **Carga** (`test:load`) | RNF01-CA3 |
 | **Manual** (`docs/checklist-manual.md`) | RF05-CA4 · RF23-CA1 · RNF01-CA4 · RNF02-CA5 · RNF04-CA3, com push e instalação reais em 1 Android e 1 iPhone |
 
@@ -779,7 +786,8 @@ Novos, feitos com os tokens e componentes acima:
 - contagem regressiva e cronômetro;
 - busca, período e select;
 - telas de resultado, cadastro, troca de senha, notificações, instalar, termos e em breve;
-- banner "Sem conexão".
+- banner "Sem conexão";
+- modal de erro.
 
 ### 10.5 Textos e estados (sem Figma)
 
@@ -798,6 +806,9 @@ Novos, feitos com os tokens e componentes acima:
 | Placa inválida | "Placa inválida. Use o formato ABC-1234 ou ABC-1D23." |
 | Estados vazios | "Nenhum motorista na fila agora" · "Nenhum atendimento no período" · "Nenhuma senha no período" · "Você ainda não tem atendimentos" |
 | Sem conexão | "Sem conexão. Verifique sua internet e tente novamente." + "Tentar novamente" |
+| Modal de erro (RF36) | Título "Não foi possível concluir"; a mensagem; botão "Entendi". Falha de rede numa ação: "Verifique sua internet e tente novamente." |
+| Menu do painel no celular | Botões "Abrir menu" (☰) e "Fechar menu" (×) |
+| Listas em cartões | Botão "Ordenar por" (com a coluna e o sentido atuais) |
 
 ### 10.6 Ajustes no Figma (não bloqueiam o código)
 
@@ -818,7 +829,9 @@ Novos, feitos com os tokens e componentes acima:
 - `13:2`: texto "Acompanhe sua posição" acima da 2ª posição; aviso de notificações desativadas.
 - `233:440`: legenda "Sua região não é atendida aqui" e os chips novos de geofence (10.5).
 - `10:2`: link "Como instalar o app".
-- Sidebar: item "Sair" e os itens novos do MVP.
+- Sidebar: item "Sair" e os itens novos do MVP; recolhida em 72 px com expansão no hover/foco, e menu ☰ no celular e no toque (RNF04-CA5/CA6).
+- Telas do painel abaixo de 1024 px (sem Figma): cartões no lugar das tabelas, indicadores em duas colunas e botões de ação em largura total (RNF04-CA7).
+- Erros de ações: modal no lugar do texto vermelho na tela (RF36).
 - `171:95` e `172:170`: viram uma tela só, "Histórico" (P28), com as colunas das duas e o filtro de Status.
 - Listagens do admin: a barra de filtros do Figma dá lugar à busca com "Filtrar por", etiquetas e cabeçalhos ordenáveis (RF31).
 - Motoristas: ações no menu "⋮" da linha (RF24-CA8).
@@ -885,6 +898,7 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | 0.7 | 2026-11-16 | Ajustes pedidos para o painel: paginação na Fila ao Vivo (RF17-CA11) e barra de paginação sempre visível no Histórico (RF20-CA4); excluir motorista só pelo super-admin (RF24-CA9), excluir bancada e região (RF25-CA8) e excluir administrador (RF27-CA5), sempre sem histórico (P30); Bancadas e Regiões em duas telas com grupo no menu lateral (RF25-CA9); região com vários bairros por código (RF25-CA2, RF25-CA6, P29; coluna `Regiao.bairros`); Configurações vira seção da Fila ao Vivo (RF26-CA3). |
 | 0.9 | 2026-11-28 | Ajustes na Fila: colunas Posição e Bancada separadas na Fila ao Vivo e no CSV (RF17-CA2/CA3); textos da liberação manual deixam claro que ela vale uma única entrada na fila (RF24-CA6, P09). |
 | 0.10 | 2026-11-29 | Ajustes do motorista: máscara e erro no campo da placa (RF08-CA1); "Sair" também na tela Gerar senha (RF04-CA3); "Tentar novamente" relê o GPS quando a localização bloqueia a geração (RF09-CA2/CA4). |
+| 0.11 | 2026-11-29 | Erros de ações em modal (RF36); menu lateral recolhido que expande (RNF04-CA5) e menu ☰ no celular/toque (RNF04-CA6); painel responsivo a partir de 360 px, com listas em cartões e "Ordenar por" (RNF04-CA2/CA7). |
 
 ---
 
