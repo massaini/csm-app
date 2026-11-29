@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   CPF,
+  PATIO,
   contextoMotorista,
   entrarMotorista,
   fecharContextos,
@@ -226,3 +227,65 @@ for (const largura of [360, 430]) {
     }
   });
 }
+
+test('RF08-CA1: o campo de placa aplica a máscara, avisa quando incompleto e trava o botão', async ({
+  browser,
+}) => {
+  const page = await (await contextoMotorista(browser)).newPage();
+  await entrarMotorista(page, CPF.joao);
+  await expect(page).toHaveURL(/\/fila$/);
+  const placa = page.getByLabel('Placa do veículo');
+  const gerar = page.getByRole('button', { name: 'Gerar senha' });
+  const erro = page.getByText('Placa inválida. Use o formato ABC-1234 ou ABC-1D23.');
+  await expect(placa).toHaveValue('ABC-1D23'); // última placa usada, já formatada
+  await expect(gerar).toBeEnabled();
+
+  await placa.fill('');
+  await placa.pressSequentially('abc1');
+  await expect(placa).toHaveValue('ABC-1');
+  await expect(gerar).toBeDisabled();
+  await expect(erro).toHaveCount(0); // enquanto digita, sem erro
+  await placa.blur();
+  await expect(erro).toBeVisible();
+
+  await placa.fill('');
+  await placa.pressSequentially('1abc-1d23xx'); // lixo antes e depois é descartado
+  await expect(placa).toHaveValue('ABC-1D23');
+  await expect(erro).toHaveCount(0);
+  await expect(gerar).toBeEnabled();
+});
+
+test('RF09-CA2 / RF09-CA4: fora do pátio, "Tentar novamente" relê o GPS sem recarregar', async ({
+  browser,
+}) => {
+  const ctx = await contextoMotorista(browser);
+  await ctx.setGeolocation({ latitude: PATIO.latitude + 0.05, longitude: PATIO.longitude });
+  const page = await ctx.newPage();
+  await entrarMotorista(page, CPF.joao);
+  await expect(page).toHaveURL(/\/fila$/);
+  await expect(page.getByText('Fora do pátio - gerar senha bloqueado')).toBeVisible();
+  await expect(
+    page.getByText('Aproxime-se do pátio do galpão escolhido ou peça liberação ao administrador.'),
+  ).toBeVisible();
+  const gerar = page.getByRole('button', { name: 'Gerar senha' });
+  await expect(gerar).toBeDisabled();
+
+  await ctx.setGeolocation(PATIO); // o motorista chegou ao pátio
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect(page.getByText('Dentro do pátio - gerar senha disponível')).toBeVisible();
+  await expect(gerar).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Tentar novamente' })).toHaveCount(0);
+});
+
+test('RF04-CA3: o motorista sai pela própria tela Gerar senha', async ({ browser }) => {
+  const page = await (await contextoMotorista(browser)).newPage();
+  await entrarMotorista(page, CPF.joao);
+  await expect(page).toHaveURL(/\/fila$/);
+  await expect(
+    page.getByRole('heading', { name: 'Gere sua senha para o carregamento' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/fila');
+  await expect(page).toHaveURL(/\/login$/);
+});

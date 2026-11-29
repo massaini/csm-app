@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertBanner, Chip, MensagemDeErro } from '@/components/ui/basicos';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
-import { formatarPlaca, placaValida } from '@/domain/documentos';
+import { mascararPlaca, placaValida } from '@/domain/documentos';
 import { avaliarGeofence, type EstadoGeofence } from '@/domain/geofence';
+import { SairMotorista } from '@/app/historico/sair';
 import { acaoGerarSenha } from '../actions';
 import type { EstadoDa, Fila } from '../tela-fila';
 
@@ -40,6 +41,7 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
     habilitados.find((g) => g.id === estado.ultimoGalpaoId)?.id ?? habilitados[0]?.id ?? null;
   const [galpaoId, setGalpaoId] = useState<number | null>(inicial);
   const [placa, setPlaca] = useState(estado.ultimaPlaca ?? '');
+  const [placaTocada, setPlacaTocada] = useState(false);
   const [leitura, setLeitura] = useState<Leitura | 'lendo'>('lendo');
   const [erro, setErro] = useState<string | null>(null);
 
@@ -74,14 +76,11 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
         })
       : null;
   const semRegiao = habilitados.length === 0; // RF08-CA4
-  const podeGerar = !!galpao?.habilitado && !!geo?.podeGerar && !fila.enviando;
+  const placaOk = placaValida(placa);
+  const podeGerar = !!galpao?.habilitado && !!geo?.podeGerar && placaOk && !fila.enviando;
 
   async function gerar() {
     setErro(null);
-    if (!placaValida(placa)) {
-      setErro('Placa inválida. Use o formato ABC-1234 ou ABC-1D23.');
-      return;
-    }
     if (!galpao) return;
     const novaLeitura = await ler(); // nova leitura no toque (RF09)
     const r = await fila.executar(() =>
@@ -105,12 +104,16 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
           <p className="t-body-s text-text-secondary">Olá, motorista</p>
           <p className="t-title-s mt-xs">{estado.nome}</p>
         </div>
-        <Link
-          href="/historico"
-          className="t-button-m inline-flex min-h-[44px] items-center rounded-full border border-border-strong px-base text-primary"
-        >
-          Histórico
-        </Link>
+        <div className="flex items-start gap-md">
+          {/* RF04-CA3: sair também pela tela inicial (sem senha ativa) */}
+          <SairMotorista className="max-w-[180px] items-end text-right" />
+          <Link
+            href="/historico"
+            className="t-button-m inline-flex min-h-[44px] items-center rounded-full border border-border-strong px-base text-primary"
+          >
+            Histórico
+          </Link>
+        </div>
       </header>
 
       {chip ? (
@@ -118,12 +121,17 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
           <Chip tom={chip.tom}>{chip.texto}</Chip>
         </div>
       ) : null}
+      {geo?.estado === 'FORA' ? (
+        <p className="t-body-s text-text-secondary">
+          Aproxime-se do pátio do galpão escolhido ou peça liberação ao administrador.
+        </p>
+      ) : null}
       {geo?.estado === 'INDISPONIVEL' ? (
         <p className="t-body-s text-text-secondary">
           Ative a localização ou peça liberação ao administrador.
         </p>
       ) : null}
-      {geo?.estado === 'IMPRECISA' ? (
+      {geo && !geo.podeGerar ? (
         <button
           className="t-body-s inline-flex min-h-[44px] items-center self-start text-primary underline"
           onClick={() => void ler()}
@@ -139,9 +147,15 @@ export function TelaGerar({ estado, fila }: { estado: EstadoDa<'GERAR'>; fila: F
         name="placa"
         autoCapitalize="characters"
         autoComplete="off"
-        maxLength={8}
+        spellCheck={false}
         value={placa}
-        onChange={(e) => setPlaca(formatarPlaca(e.target.value))}
+        onChange={(e) => setPlaca(mascararPlaca(e.target.value))}
+        onBlur={() => setPlacaTocada(true)}
+        erro={
+          placaTocada && !placaOk
+            ? 'Placa inválida. Use o formato ABC-1234 ou ABC-1D23.'
+            : undefined
+        }
         placeholder="ABC-1D23"
       />
 

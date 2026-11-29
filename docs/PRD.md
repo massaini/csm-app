@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.9 — Fila: Posição e Bancada em colunas separadas; texto da liberação manual |
+| Versão | 0.10 — Motorista: máscara da placa, "Sair" em Gerar senha e releitura do GPS |
 | Data | 2026-11-29 |
 | Escopo | MVP: Fila (app do motorista + painel admin) |
 | Fonte de UI | Figma `TSxGXyq7qLD3K4aCGtfjZD` (protótipo validado pelo cliente) |
@@ -254,7 +254,7 @@ CPF + senha. Sessão de 12 h a partir do login, sem renovação. Valem as regras
 **RF04 — Logout**
 - **RF04-CA1**: apaga a `Sessao`; o cookie antigo recebe 401.
 - **RF04-CA2**: apaga a `PushSubscription` do aparelho atual.
-- **RF04-CA3**: o motorista sai pelo link "Sair" no rodapé de `/historico`; o admin, pelo item "Sair" no rodapé da Sidebar. Os dois não existem no Figma (10.6).
+- **RF04-CA3**: o motorista sai por "Sair" no topo da tela Gerar senha (sem senha ativa) ou no rodapé de `/historico`; o admin, pelo item "Sair" no rodapé da Sidebar. Os dois não existem no Figma (10.6).
 
 **RF05 — Permissão e inscrição de notificação** (`/notificacoes`, tela nova)
 - **RF05-CA1**: a checagem é feita no cliente, ao abrir `/fila`:
@@ -286,7 +286,7 @@ CPF + senha. Sessão de 12 h a partir do login, sem renovação. Valem as regras
 - **RF07-CA4**: o botão da tela de resultado ("Voltar ao início" ou "Gerar nova senha") grava `resultadoVistoEm` e leva a Gerar senha. Se a senha ainda estiver `CHAMADA` no banco, a ação persiste a expiração antes; `resultadoVistoEm` só é gravado em senha com status persistido `CONCLUIDA` ou `CANCELADA`.
 
 **RF08 — Tela Gerar senha** [`233:440` disponível, `12:2` bloqueado]
-- **RF08-CA1**: a placa vem preenchida com `ultimaPlaca`. Aceita o formato antigo (`ABC1234`) e o Mercosul (`ABC1D23`), com ou sem hífen, maiúsculas ou minúsculas; exibe com hífen depois da 3ª letra.
+- **RF08-CA1**: a placa vem preenchida com `ultimaPlaca`. Aceita o formato antigo (`ABC1234`) e o Mercosul (`ABC1D23`), com ou sem hífen, maiúsculas ou minúsculas; exibe com hífen depois da 3ª letra. O campo só aceita o caractere certo em cada posição (3 letras, 1 número, letra ou número, 2 números) e descarta o excesso. Ao sair do campo com a placa incompleta, mostra "Placa inválida. Use o formato ABC-1234 ou ABC-1D23.", e "Gerar senha" fica desabilitado enquanto a placa não for válida.
 - **RF08-CA2**: o galpão pré-selecionado é o `ultimoGalpaoId` (ou o primeiro habilitado).
 - **RF08-CA3**: aparece desabilitado, com a legenda "Sua região não é atendida aqui", o galpão que:
   - não tem mapeamento para a região do motorista; ou
@@ -298,9 +298,9 @@ CPF + senha. Sessão de 12 h a partir do login, sem renovação. Valem as regras
 **RF09 — Geofence**
 Leitura com `enableHighAccuracy: true`, `maximumAge: 0`, `timeout: 15 s`, ao abrir a tela e ao tocar "Gerar senha". O servidor calcula a distância (haversine) até o `Local` do galpão selecionado, usando as coordenadas recebidas.
 - **RF09-CA1**: distância ≤ `raioMetros` e precisão ≤ `raioMetros` → chip "Dentro do pátio - gerar senha disponível" (Success) e botão habilitado.
-- **RF09-CA2**: distância > raio → chip "Fora do pátio - gerar senha bloqueado" (Danger) e botão desabilitado, como em `12:2`.
+- **RF09-CA2**: distância > raio → chip "Fora do pátio - gerar senha bloqueado" (Danger) e botão desabilitado, como em `12:2`, com o texto "Aproxime-se do pátio do galpão escolhido ou peça liberação ao administrador." e o link "Tentar novamente", que relê o GPS sem recarregar a página.
 - **RF09-CA3**: precisão > raio → chip "Localização imprecisa", botão desabilitado e link "Tentar novamente".
-- **RF09-CA4**: permissão negada, timeout ou erro → chip "Localização indisponível", com o texto "Ative a localização ou peça liberação ao administrador" e o botão desabilitado.
+- **RF09-CA4**: permissão negada, timeout ou erro → chip "Localização indisponível", com o texto "Ative a localização ou peça liberação ao administrador", o botão desabilitado e o link "Tentar novamente".
 - **RF09-CA5**: com `LiberacaoGeofence` válida, o chip é "Liberado pelo administrador" e o botão fica habilitado, independentemente da localização.
 - **RF09-CA6**: ao trocar de galpão, o chip é recalculado com a última leitura, sem uma nova leitura de GPS.
 - **RF09-CA7**: o servidor recalcula tudo na geração. Uma requisição com coordenadas fora do raio, sem liberação, recebe 403.
@@ -794,6 +794,8 @@ Novos, feitos com os tokens e componentes acima:
 | Confirmar concluir (admin) | "Concluir atendimento de <nome> (<senha>)?" / "Concluir" / "Cancelar" |
 | Chamar fora de ordem | "Há N motoristas antes nesta bancada. Chamar mesmo assim?" / "Chamar" / "Cancelar" |
 | Chips de geofence | "Dentro do pátio - gerar senha disponível" · "Fora do pátio - gerar senha bloqueado" · "Localização imprecisa" · "Localização indisponível" · "Liberado pelo administrador" |
+| Fora do pátio (orientação) | "Aproxime-se do pátio do galpão escolhido ou peça liberação ao administrador." + "Tentar novamente" |
+| Placa inválida | "Placa inválida. Use o formato ABC-1234 ou ABC-1D23." |
 | Estados vazios | "Nenhum motorista na fila agora" · "Nenhum atendimento no período" · "Nenhuma senha no período" · "Você ainda não tem atendimentos" |
 | Sem conexão | "Sem conexão. Verifique sua internet e tente novamente." + "Tentar novamente" |
 
@@ -810,6 +812,7 @@ Novos, feitos com os tokens e componentes acima:
   - "Posição" e "Bancada" em colunas separadas.
 - `172:170`: barra de filtros (P18).
 - `19:64`: remover "Exportar"; adicionar o link "Sair" no rodapé.
+- `233:440` e `12:2`: "Sair" no topo, ao lado de "Histórico"; máscara e erro no campo da placa; texto de orientação em "Fora do pátio" e link "Tentar novamente" quando bloqueado por localização.
 - `19:2`: remover a seta "←".
 - `18:2`: adicionar a contagem regressiva e o estado "Confirme agora".
 - `13:2`: texto "Acompanhe sua posição" acima da 2ª posição; aviso de notificações desativadas.
@@ -881,6 +884,7 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | 0.8 | 2026-11-22 | Disponibilidade sai do "fora de escopo": tela do motorista com prazo até a virada, troca de resposta e envio fora do prazo até 4 h depois, com confirmação e destaque no painel (RF32, RF34-CA7, P31–P34), respostas anteriores (RF33), painel Confirmações de Disponibilidade (RF34) e lembrete diário por push para quem não respondeu (RF35); modelos `Disponibilidade` e `LembreteDisponibilidade`, `Configuracao.lembreteDisponibilidade`; RF16-CA2 só para Demonstrativo. Respostas de disponibilidade contam como histórico na exclusão de motorista (RF24-CA9). |
 | 0.7 | 2026-11-16 | Ajustes pedidos para o painel: paginação na Fila ao Vivo (RF17-CA11) e barra de paginação sempre visível no Histórico (RF20-CA4); excluir motorista só pelo super-admin (RF24-CA9), excluir bancada e região (RF25-CA8) e excluir administrador (RF27-CA5), sempre sem histórico (P30); Bancadas e Regiões em duas telas com grupo no menu lateral (RF25-CA9); região com vários bairros por código (RF25-CA2, RF25-CA6, P29; coluna `Regiao.bairros`); Configurações vira seção da Fila ao Vivo (RF26-CA3). |
 | 0.9 | 2026-11-28 | Ajustes na Fila: colunas Posição e Bancada separadas na Fila ao Vivo e no CSV (RF17-CA2/CA3); textos da liberação manual deixam claro que ela vale uma única entrada na fila (RF24-CA6, P09). |
+| 0.10 | 2026-11-29 | Ajustes do motorista: máscara e erro no campo da placa (RF08-CA1); "Sair" também na tela Gerar senha (RF04-CA3); "Tentar novamente" relê o GPS quando a localização bloqueia a geração (RF09-CA2/CA4). |
 
 ---
 

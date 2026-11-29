@@ -55,6 +55,22 @@ export function placaValida(placa: string): boolean {
   return PLACA_ANTIGA.test(p) || PLACA_MERCOSUL.test(p);
 }
 
+/** O que cada posição aceita nos dois formatos: ABC-1234 (antigo) e ABC-1D23 (Mercosul). */
+const POSICOES_DA_PLACA = [/[A-Z]/, /[A-Z]/, /[A-Z]/, /\d/, /[A-Z0-9]/, /\d/, /\d/];
+
+/**
+ * Máscara do campo de placa (RF08-CA1): descarta o que não cabe na posição e o excesso, e coloca
+ * o hífen depois da 3ª letra.
+ */
+export function mascararPlaca(entrada: string): string {
+  let aceitos = '';
+  for (const c of normalizarPlaca(entrada)) {
+    if (aceitos.length === POSICOES_DA_PLACA.length) break;
+    if (POSICOES_DA_PLACA[aceitos.length].test(c)) aceitos += c;
+  }
+  return formatarPlaca(aceitos);
+}
+
 export function formatarPlaca(placa: string): string {
   const p = normalizarPlaca(placa);
   return p.length > 3 ? `${p.slice(0, 3)}-${p.slice(3)}` : p;

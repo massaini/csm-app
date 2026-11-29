@@ -3,6 +3,7 @@ import {
   cpfValido,
   formatarCpf,
   formatarPlaca,
+  mascararPlaca,
   formatarTelefone,
   mascararCpf,
   normalizarPlaca,
@@ -65,5 +66,35 @@ describe('Placa', () => {
     expect(normalizarPlaca('abc-1d23')).toBe('ABC1D23');
     expect(formatarPlaca('abc1d23')).toBe('ABC-1D23');
     expect(formatarPlaca('ab')).toBe('AB');
+  });
+});
+
+describe('Máscara do campo de placa', () => {
+  it('RF08-CA1: monta os dois formatos enquanto se digita', () => {
+    const digitando = ['a', 'ab', 'abc', 'abc1', 'abc1d', 'abc1d2', 'abc1d23'];
+    expect(digitando.map(mascararPlaca)).toEqual([
+      'A',
+      'AB',
+      'ABC',
+      'ABC-1',
+      'ABC-1D',
+      'ABC-1D2',
+      'ABC-1D23',
+    ]);
+    expect(mascararPlaca('abc1234')).toBe('ABC-1234');
+  });
+
+  it('RF08-CA1: descarta o que não cabe em cada posição e o excesso', () => {
+    expect(mascararPlaca('1ab2c')).toBe('ABC'); // número não entra nas 3 primeiras
+    expect(mascararPlaca('abcd')).toBe('ABC'); // a 4ª é sempre número
+    expect(mascararPlaca('abc1de')).toBe('ABC-1D'); // a 6ª e a 7ª são números
+    expect(mascararPlaca('!@a-b.c 1d23')).toBe('ABC-1D23');
+    expect(mascararPlaca('abc1d23999')).toBe('ABC-1D23');
+    expect(mascararPlaca('')).toBe('');
+  });
+
+  it('RF08-CA1: aceita colagem com espaço ou hífen e o apagar volta sem hífen sobrando', () => {
+    expect(mascararPlaca(' abc - 1d23 ')).toBe('ABC-1D23');
+    expect(mascararPlaca('ABC-')).toBe('ABC');
   });
 });
