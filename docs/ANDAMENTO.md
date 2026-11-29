@@ -54,6 +54,11 @@ Redefinir a senha de um admin (comando do desenvolvedor, RF27-CA3):
 
 ### Armadilhas conhecidas
 
+- **Testar pelo celular na rede local** (`http://<ip-do-computador>:3000`): o `next.config.ts` libera
+  os IPs da máquina em `allowedDevOrigins`; sem isso o JavaScript não roda no celular e a tela fica em
+  "Verificando localização…". Reinicie o `next dev` se o IP mudar. Sem HTTPS o navegador não entrega
+  GPS, push nem instalação do PWA: aparece "Localização indisponível" e só dá para gerar senha com
+  liberação do admin. Para GPS e push reais, use o staging.
 - **`npm run <script>` no Git Bash sai com código 1 sem mostrar nada.** Use PowerShell, ou chame a
   ferramenta direto (`npx next dev`, `npx vitest run`) e confira sempre o exit code.
 - O Prisma 7 não lê o `.env` sozinho: o seed, o `prisma.config.ts` e `scripts/admin.ts` usam
