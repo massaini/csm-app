@@ -198,6 +198,7 @@ export function Tabela({
   falhou = false,
   ordem = null,
   aoOrdenar,
+  compacta = false,
 }: {
   colunas: Coluna[];
   vazia: string;
@@ -206,6 +207,8 @@ export function Tabela({
   falhou?: boolean;
   ordem?: { coluna: string; direcao: 'asc' | 'desc' } | null;
   aoOrdenar?: (coluna: string) => void;
+  /** menos respiro lateral, para tabelas com muitas colunas caberem a 1280 px */
+  compacta?: boolean;
   children: ReactNode[];
 }) {
   return (
@@ -221,7 +224,7 @@ export function Tabela({
                   aria-sort={
                     ativa === 'asc' ? 'ascending' : ativa === 'desc' ? 'descending' : undefined
                   }
-                  className={`t-overline px-base py-md text-text-secondary ${c.classe ?? ''}`}
+                  className={`t-overline ${compacta ? 'px-md' : 'px-base'} py-md text-text-secondary ${c.classe ?? ''}`}
                 >
                   {c.ordenar && aoOrdenar ? (
                     <button

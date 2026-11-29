@@ -361,13 +361,14 @@ export async function exportarCsv(
       ok: true,
       nomeArquivo,
       csv: paraCsv(
-        ['Senha', 'Motorista', 'Galpão', 'Status', 'Posição/Bancada', 'Tempo (min)'],
+        ['Senha', 'Motorista', 'Galpão', 'Status', 'Posição', 'Bancada', 'Tempo (min)'],
         linhas.map((l) => [
           l.codigo,
           l.motorista,
           l.galpao,
           ROTULO_FILA[l.status],
-          l.posicao ? `${l.posicao}º na fila · Bancada ${l.bancada}` : `Bancada ${l.bancada}`,
+          l.posicao ? `${l.posicao}º` : '',
+          l.bancada,
           l.tempoMin,
         ]),
       ),

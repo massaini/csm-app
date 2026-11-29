@@ -202,7 +202,10 @@ export async function redefinirSenhaDoMotorista(deps: AuthDeps, adminId: number,
   return redefinirSenha(deps, { tipo: 'MOTORISTA', usuarioId: id, porAdminId: adminId });
 }
 
-/** RF24-CA6 — liberação válida até o fim do dia operacional ou até ser usada. */
+/**
+ * RF24-CA6 — a liberação vale uma única senha (uma entrada na fila); se não for usada, expira no
+ * fim do dia operacional.
+ */
 export async function liberarGeofence(deps: AuthDeps, adminId: number, motoristaId: number) {
   const agora = deps.clock.agora();
   const { fim } = limitesDoDia(agora, hora());

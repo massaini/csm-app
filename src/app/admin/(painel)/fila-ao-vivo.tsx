@@ -84,6 +84,7 @@ const VALOR_DA_COLUNA: Record<string, (l: LinhaFila) => string | number | null> 
   motorista: (l) => l.motorista,
   galpao: (l) => l.galpao,
   status: (l) => CHIP[l.status].texto,
+  posicao: (l) => l.posicao,
   bancada: (l) => `${l.bancada.padStart(4, '0')}-${String(l.posicao ?? 0).padStart(4, '0')}`,
   tempo: (l) => l.tempoMin,
 };
@@ -161,11 +162,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
   // ordenação pelas colunas são feitas aqui, então ordenar vale para a fila toda (RF17-CA11)
   const todas = ordenarLocal(dados?.linhas ?? [], ordem, VALOR_DA_COLUNA);
   // a fila encolhe sozinha (chamadas concluídas): nunca fica numa página que deixou de existir
-  const {
-    linhas,
-    pagina: paginaAtual,
-    paginas,
-  } = paginar(todas, pagina, POR_PAGINA_FILA);
+  const { linhas, pagina: paginaAtual, paginas } = paginar(todas, pagina, POR_PAGINA_FILA);
 
   // qualquer mudança de filtro ou de ordem volta para a primeira página
   const mudarBusca = (e: EstadoBusca) => {
@@ -201,6 +198,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
       ) : null}
 
       <Tabela
+        compacta
         carregando={!dados}
         falhou={erro && !dados}
         vazia="Nenhum motorista na fila agora"
@@ -214,14 +212,15 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
           { titulo: 'Motorista', ordenar: 'motorista' },
           { titulo: 'Galpão', ordenar: 'galpao' },
           { titulo: 'Status', ordenar: 'status' },
-          { titulo: 'Posição/Bancada', ordenar: 'bancada' },
+          { titulo: 'Posição', ordenar: 'posicao' },
+          { titulo: 'Bancada', ordenar: 'bancada' },
           { titulo: 'Tempo', classe: 'text-right', ordenar: 'tempo' },
-          { titulo: 'Status de chamado', classe: 'w-[260px]' },
+          { titulo: 'Status de chamado' },
         ]}
       >
         {linhas.map((l) => (
           <tr key={l.id} className="t-body-m">
-            <td className="t-body-m-strong px-base py-md text-primary">
+            <td className="t-body-m-strong px-md py-md text-primary">
               {l.codigo}
               {l.diaAnterior ? (
                 <span className="t-caption ml-sm text-text-muted">
@@ -229,21 +228,22 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
                 </span>
               ) : null}
             </td>
-            <td className="px-base py-md">{l.motorista}</td>
-            <td className="t-body-s px-base py-md text-text-secondary">{l.galpao}</td>
-            <td className="px-base py-md">
+            <td className="px-md py-md">{l.motorista}</td>
+            <td className="t-body-s px-md py-md text-text-secondary">{l.galpao}</td>
+            <td className="px-md py-md">
               <Chip tom={CHIP[l.status].tom}>{CHIP[l.status].texto}</Chip>
             </td>
-            <td className="t-body-s px-base py-md text-text-secondary">
-              {l.posicao ? `${l.posicao}º na fila · Bancada ${l.bancada}` : `Bancada ${l.bancada}`}
+            <td className="t-body-s px-md py-md tabular-nums text-text-secondary">
+              {l.posicao ? `${l.posicao}º` : '—'}
             </td>
-            <td className="t-body-m-strong px-base py-md text-right tabular-nums">
+            <td className="t-body-s px-md py-md tabular-nums text-text-secondary">{l.bancada}</td>
+            <td className="t-body-m-strong px-md py-md text-right tabular-nums">
               {l.tempoMin} min
             </td>
-            <td className="px-base py-sm">
+            <td className="px-md py-sm">
               {l.status === 'AGUARDANDO' ? (
                 <button
-                  className="t-button-m h-[36px] rounded-md bg-primary px-base text-on-primary disabled:bg-elevated disabled:text-text-muted"
+                  className="t-button-m h-[36px] whitespace-nowrap rounded-md bg-primary px-base text-on-primary disabled:bg-elevated disabled:text-text-muted"
                   disabled={enviando || l.bancadaOcupada}
                   onClick={() => chamar(l)}
                 >
@@ -251,10 +251,10 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
                 </button>
               ) : null}
               {l.status === 'CHAMADA' ? (
-                <div className="flex items-center gap-md">
+                <div className="flex flex-col items-start gap-xs">
                   <ContagemAtePrazo prazoEm={l.prazoEm!} agoraIso={dados!.agora} />
                   <button
-                    className="t-button-m h-[36px] rounded-md border border-border-strong px-base text-primary disabled:opacity-50"
+                    className="t-button-m h-[36px] whitespace-nowrap rounded-md border border-border-strong px-base text-primary disabled:opacity-50"
                     disabled={enviando}
                     onClick={() => void executar(() => acaoConfirmarChegada(l.id))}
                   >
@@ -264,7 +264,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
               ) : null}
               {l.status === 'EM_ATENDIMENTO' ? (
                 <button
-                  className="t-button-m h-[36px] rounded-md border border-border-strong px-base text-primary disabled:opacity-50"
+                  className="t-button-m h-[36px] whitespace-nowrap rounded-md border border-border-strong px-base text-primary disabled:opacity-50"
                   disabled={enviando}
                   onClick={() => setPendente({ tipo: 'concluir', linha: l })}
                 >
@@ -276,12 +276,7 @@ export function FilaAoVivo({ configuracoes }: { configuracoes?: ReactNode }) {
         ))}
       </Tabela>
 
-      <Paginacao
-        pagina={paginaAtual}
-        paginas={paginas}
-        total={todas.length}
-        aoMudar={setPagina}
-      />
+      <Paginacao pagina={paginaAtual} paginas={paginas} total={todas.length} aoMudar={setPagina} />
 
       {configuracoes}
 

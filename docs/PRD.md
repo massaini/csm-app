@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.8 — Disponibilidade do motorista, painel Confirmações e lembrete por push (RF32–RF35, P31–P34) |
-| Data | 2026-11-22 |
+| Versão | 0.9 — Fila: Posição e Bancada em colunas separadas; texto da liberação manual |
+| Data | 2026-11-29 |
 | Escopo | MVP: Fila (app do motorista + painel admin) |
 | Fonte de UI | Figma `TSxGXyq7qLD3K4aCGtfjZD` (protótipo validado pelo cliente) |
 | Status | Aguardando aprovação final |
@@ -375,8 +375,8 @@ Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
 
 **RF17 — Fila ao Vivo** [`170:26`]
 - **RF17-CA1**: KPIs conforme a tabela da 6.0.
-- **RF17-CA2**: a tabela tem as colunas Senha, Motorista, Galpão, Status, Posição/Bancada, Tempo e Status de chamado. Mostra **sempre todas** as senhas ativas; não há filtro de período (P19). Senha com `dia` diferente de hoje mostra a data ao lado do código.
-- **RF17-CA3**: Posição/Bancada mostra "Nº na fila · Bancada X" (AGUARDANDO) ou "Bancada X" (demais) (P16).
+- **RF17-CA2**: a tabela tem as colunas Senha, Motorista, Galpão, Status, Posição, Bancada, Tempo e Status de chamado. Mostra **sempre todas** as senhas ativas; não há filtro de período (P19). Senha com `dia` diferente de hoje mostra a data ao lado do código.
+- **RF17-CA3**: Posição mostra "Nº" só nas senhas AGUARDANDO ("—" nas demais); Bancada mostra a identificação da bancada em todas (P16). No CSV, a Posição fica vazia quando não se aplica.
 - **RF17-CA4**: Tempo = minutos desde `geradaEm` (AGUARDANDO) ou desde `chamadaEm` (CHAMADA e EM_ATENDIMENTO).
 - **RF17-CA5**: Status de chamado por status:
   - AGUARDANDO: botão "Chamar"; fica desabilitado, com o texto "Bancada ocupada", enquanto a bancada tiver outra senha `CHAMADA` ou `EM_ATENDIMENTO`;
@@ -438,7 +438,7 @@ Layout comum (`04 · Administrador`): Sidebar de 260 px + área de conteúdo.
 - **RF24-CA3**: dá para editar nome, telefone e região. Trocar a região não altera a senha ativa.
 - **RF24-CA4**: desativar e reativar seguem o RF06.
 - **RF24-CA5**: "Redefinir senha" gera uma nova senha temporária, conforme o RF24-CA1 e o RF06-CA1, e zera o bloqueio de login daquele CPF.
-- **RF24-CA6**: "Liberar geração de senha" cria uma `LiberacaoGeofence` válida até o fim do dia operacional ou até ser usada; a lista mostra "Liberado".
+- **RF24-CA6**: "Liberar geração de senha" cria uma `LiberacaoGeofence` que vale **uma única senha** (uma entrada na fila); se não for usada, expira no fim do dia operacional. A lista mostra "Liberado". A confirmação e o aviso dizem que a liberação vale para uma única entrada na fila e não falam em "dia".
 - **RF24-CA7**: busca e filtros no padrão do RF31: texto por Nome (padrão), CPF ou Telefone; opções de Região e Situação (Ativo, Inativo, Troca pendente, Liberado). O CPF nunca vai na URL.
 - **RF24-CA8**: as ações de cada motorista ficam num menu "⋮" no fim da linha: Editar, Ver histórico, Redefinir senha, Liberar geração de senha e Desativar (ou Reativar), mais Excluir para o super-admin (RF24-CA9). O menu abre e fecha pelo teclado (Enter, setas, Esc) e fecha ao clicar fora.
 - **RF24-CA9**: só o `SUPER_ADMIN` exclui motorista (o servidor confere o papel; um `ADMIN` não vê a opção e recebe erro se chamar a ação). A exclusão pede confirmação e só vale para motorista **sem histórico** (nenhuma senha nem liberação de geofence); com histórico, a mensagem pede para usar Desativar (P30). Sessões e inscrições de push saem junto, e a exclusão fica na auditoria.
@@ -807,7 +807,7 @@ Novos, feitos com os tokens e componentes acima:
   - estado CHAMADA com contagem regressiva + "Confirmar chegada";
   - botão "Concluir" em EM_ATENDIMENTO;
   - filtro de bancada; sem filtro de período;
-  - "· Bancada X" na coluna de posição.
+  - "Posição" e "Bancada" em colunas separadas.
 - `172:170`: barra de filtros (P18).
 - `19:64`: remover "Exportar"; adicionar o link "Sair" no rodapé.
 - `19:2`: remover a seta "←".
@@ -839,14 +839,14 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | P06 | A23 | Admin pode chamar fora da ordem FIFO? | **✔** sim, com confirmação e registro `foraDeOrdem` |
 | P07 | A04 | Horário de operação e da virada? | **✔** não há carregamento de madrugada (só de manhã e, às vezes, à tarde); virada às 00:00, fixada pela variável `HORA_VIRADA` (mudar exige deploy) |
 | P08 | — | Galpão sem bancada para a região? | aparece desabilitado |
-| P09 | — | Validade da liberação manual? | até o fim do dia operacional ou até gerar uma senha |
+| P09 | — | Validade da liberação manual? | vale uma única senha (uma entrada na fila); sem uso, expira no fim do dia operacional |
 | P10 | A34 | O que mostrar em "Conferente"? | o nome do admin que chamou |
 | P11 | A29 | Senhas e sessões? | senha mínima de 8 caracteres; temporária gerada pelo sistema, expira em 72 h; sessão de 30 dias (motorista) e 12 h (admin) |
 | P12 | — | Períodos e paginação? | histórico do motorista: 90 dias; admin: 50 linhas por página |
 | P13 | A33 | Metas da seção 8? | valores propostos; sem "galpão piloto" (os 5 entram juntos) |
 | P14 | A31 | Termos de uso e retenção (LGPD)? | a CSM fornece o texto; placeholder até lá; dependência do go-live |
 | P15 | A01 | Admin pode confirmar a chegada no lugar do motorista (sem sinal)? | **✔** sim, enquanto a senha estiver CHAMADA e dentro do prazo + carência |
-| P16 | A16 | Desvios do Figma? | **✔** remover a barra de etapas (`19:2`) e o "Exportar" (`19:64`); acrescentar "· Bancada X" (`170:26`) |
+| P16 | A16 | Desvios do Figma? | **✔** remover a barra de etapas (`19:2`) e o "Exportar" (`19:64`); acrescentar a bancada na Fila ao Vivo (`170:26`), em coluna separada da posição |
 | P17 | A03 | Atendimento esquecido aberto? | **✔** na virada vira CONCLUIDA (SISTEMA); a média ignora esses e durações > 120 min |
 | P18 | A15 | Histórico de Senhas sem filtros no Figma? | **✔** adicionar a mesma barra de filtros do Histórico de Atendimentos |
 | P19 | A19 | Fila ao Vivo com filtro de período? | **✔** remover: a tela sempre mostra todas as senhas ativas |
@@ -880,6 +880,7 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | 0.6 | 2026-11-14 | Pedidos pós-revisão: Histórico unificado (RF20, P28; RF21 incorporado), RF31 (busca, filtros e ordenação das listagens), menu "⋮" de Motoristas (RF24-CA8), edição do nome do admin (RF27-CA4), checklist de revisão do front end (§13). |
 | 0.8 | 2026-11-22 | Disponibilidade sai do "fora de escopo": tela do motorista com prazo até a virada, troca de resposta e envio fora do prazo até 4 h depois, com confirmação e destaque no painel (RF32, RF34-CA7, P31–P34), respostas anteriores (RF33), painel Confirmações de Disponibilidade (RF34) e lembrete diário por push para quem não respondeu (RF35); modelos `Disponibilidade` e `LembreteDisponibilidade`, `Configuracao.lembreteDisponibilidade`; RF16-CA2 só para Demonstrativo. Respostas de disponibilidade contam como histórico na exclusão de motorista (RF24-CA9). |
 | 0.7 | 2026-11-16 | Ajustes pedidos para o painel: paginação na Fila ao Vivo (RF17-CA11) e barra de paginação sempre visível no Histórico (RF20-CA4); excluir motorista só pelo super-admin (RF24-CA9), excluir bancada e região (RF25-CA8) e excluir administrador (RF27-CA5), sempre sem histórico (P30); Bancadas e Regiões em duas telas com grupo no menu lateral (RF25-CA9); região com vários bairros por código (RF25-CA2, RF25-CA6, P29; coluna `Regiao.bairros`); Configurações vira seção da Fila ao Vivo (RF26-CA3). |
+| 0.9 | 2026-11-28 | Ajustes na Fila: colunas Posição e Bancada separadas na Fila ao Vivo e no CSV (RF17-CA2/CA3); textos da liberação manual deixam claro que ela vale uma única entrada na fila (RF24-CA6, P09). |
 
 ---
 

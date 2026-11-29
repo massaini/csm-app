@@ -264,6 +264,23 @@ describe('Histórico', () => {
 });
 
 describe('Exportar CSV', () => {
+  it('RF17-CA2 / RF17-CA3 / RF22-CA2: o CSV da fila tem Posição e Bancada em colunas separadas', async () => {
+    const outra = await segundaBancada();
+    const chamado = await gerar('Chamado');
+    await gerar('Espera', c.galpao.id, outra.regiao.id);
+    await chamarSenha(deps(), { senhaId: chamado.senha.id, adminId: c.admin.id });
+
+    const r = await exportarCsv(deps(), 'fila-ao-vivo', {});
+    if (!r.ok) throw new Error('falhou');
+    const [cabecalho, ...linhas] = r.csv.trim().split('\r\n');
+    expect(cabecalho).toBe('Senha;Motorista;Galpão;Status;Posição;Bancada;Tempo (min)');
+    // colunas: [Posição, Bancada]; quem não está aguardando fica sem posição
+    const porNome = Object.fromEntries(
+      linhas.map((l) => [l.split(';')[1].split(' ')[0], l.split(';').slice(4, 6)]),
+    );
+    expect(porNome).toEqual({ Chamado: ['', '07'], Espera: ['1º', '08'] });
+  });
+
   it('RF22-CA2: exporta todas as linhas do filtro (todas as páginas), sem a coluna de botões', async () => {
     const m = await novoMotorista(c.regiao.id);
     await db.senha.createMany({

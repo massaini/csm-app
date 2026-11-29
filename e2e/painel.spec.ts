@@ -357,3 +357,81 @@ test('RF32-CA6 / RF34-CA7: depois do prazo, "Enviar mesmo assim" grava e o paine
   const maria = admin.getByRole('row').filter({ hasText: 'Maria Souza' });
   await expect(maria.getByRole('img', { name: 'Respondeu fora do prazo' })).toHaveCount(0);
 });
+
+test('RF17-CA2 / RF17-CA3: a Fila ao Vivo mostra Posição e Bancada em colunas separadas', async ({
+  browser,
+}) => {
+  const entrar = async (documento: string) => {
+    const page = await (await contextoMotorista(browser)).newPage();
+    await entrarMotorista(page, documento);
+    await expect(page).toHaveURL(/\/fila$/);
+    await gerarSenhaPelaTela(page);
+  };
+  await entrar(CPF.joao);
+  await entrar(CPF.maria);
+
+  const admin = await (await contextoAdmin(browser)).newPage();
+  await entrarAdmin(admin);
+  await chamarNoPainel(admin, 'A-001');
+  await expect(admin.getByRole('columnheader')).toHaveText([
+    'Senha',
+    'Motorista',
+    'Galpão',
+    'Status',
+    'Posição',
+    'Bancada',
+    'Tempo',
+    'Status de chamado',
+  ]);
+  const celulas = (codigo: string) =>
+    admin.getByRole('row').filter({ hasText: codigo }).getByRole('cell');
+  // chamada: sem posição; aguardando: 1º da bancada
+  await expect(celulas('A-001').nth(4)).toHaveText('—');
+  await expect(celulas('A-001').nth(5)).toHaveText('07');
+  await expect(celulas('A-002').nth(4)).toHaveText('1º');
+  await expect(celulas('A-002').nth(5)).toHaveText('07');
+});
+
+test('RF24-CA6: os textos da liberação dizem que ela vale uma única entrada na fila', async ({
+  browser,
+}) => {
+  const admin = await (await contextoAdmin(browser)).newPage();
+  await entrarAdmin(admin);
+  await admin.goto('/admin/motoristas');
+  await admin.getByRole('button', { name: 'Ações de João da Silva' }).click();
+  await admin.getByRole('menuitem', { name: 'Liberar geração de senha' }).click();
+  const dialogo = admin.getByRole('dialog', { name: 'Liberar geração de senha?' });
+  await expect(dialogo).toContainText(
+    'João da Silva poderá gerar uma senha sem estar no raio do pátio. A liberação vale para uma única entrada na fila; para entrar de novo, será preciso liberar outra vez.',
+  );
+  await expect(dialogo).not.toContainText('fim do dia');
+  await dialogo.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(
+    admin.getByText(
+      'João da Silva pode gerar uma senha sem GPS. Vale para uma única entrada na fila.',
+    ),
+  ).toBeVisible();
+  await expect(admin.getByText('fim do dia')).toHaveCount(0);
+});
+
+test('RNF04-CA2 / RF17-CA2: a 1280 px a tabela da Fila ao Vivo cabe inteira, com os botões visíveis', async ({
+  browser,
+}) => {
+  for (const documento of [CPF.joao, CPF.maria]) {
+    const page = await (await contextoMotorista(browser)).newPage();
+    await entrarMotorista(page, documento);
+    await expect(page).toHaveURL(/\/fila$/);
+    await gerarSenhaPelaTela(page);
+  }
+  const admin = await (await contextoAdmin(browser, 1280)).newPage();
+  await entrarAdmin(admin);
+  await chamarNoPainel(admin, 'A-001');
+  await expect(admin.getByRole('button', { name: 'Confirmar chegada' })).toBeVisible();
+  const sobra = await admin
+    .locator('table')
+    .first()
+    .evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth);
+  expect(sobra, 'a tabela passou da largura disponível').toBeLessThanOrEqual(0);
+  const botao = await admin.getByRole('button', { name: 'Confirmar chegada' }).boundingBox();
+  expect(botao!.height, 'o texto do botão quebrou em duas linhas').toBeLessThanOrEqual(36);
+});

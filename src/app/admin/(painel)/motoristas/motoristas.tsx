@@ -52,7 +52,7 @@ function textoDaConfirmacao(p: NonNullable<Pendente>) {
     case 'redefinir':
       return `${nome} sai de todos os aparelhos e recebe uma senha temporária nova.`;
     case 'liberar':
-      return `${nome} poderá gerar uma senha sem estar no raio do pátio, até o fim do dia ou até gerar a senha.`;
+      return `${nome} poderá gerar uma senha sem estar no raio do pátio. A liberação vale para uma única entrada na fila; para entrar de novo, será preciso liberar outra vez.`;
     case 'excluir':
       return `${nome} sai do cadastro. Não dá para desfazer. Se ele já gerou senhas, use Desativar: o histórico precisa dele.`;
   }
@@ -153,7 +153,7 @@ export function Motoristas({
       }
       if (tipo === 'liberar') {
         await liberarGeracaoDeSenha(m.id);
-        setAviso(`${m.nome} pode gerar senha sem GPS até o fim do dia.`);
+        setAviso(`${m.nome} pode gerar uma senha sem GPS. Vale para uma única entrada na fila.`);
       }
       return true;
     });
