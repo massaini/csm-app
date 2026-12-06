@@ -151,8 +151,13 @@ o teste se o console do navegador registrar erro ou aviso não declarado).
 
 - **Projeto:** `csm-fila-digital` (workspace "Victor Massaini's Projects"), ambiente `staging`
   (project id `9248f70b-c749-4f26-b4f6-e61309381cb9`). Não confundir com o projeto `galileo`, que é de outro assunto.
-- **Serviços:** `app` (GitHub `massaini/csm-app`, branch `main`; **cada push na `main` faz deploy**) e
-  `Postgres` (template do Railway). URL: https://app-staging-645778d2.up.railway.app
+- **Serviços:** `app` (GitHub `massaini/csm-app`, branch **`staging`**; **cada push no `staging` faz
+  deploy**) e `Postgres` (template do Railway). URL: https://app-staging-645778d2.up.railway.app
+  Commits de outros autores chegam ao Railway como "aguardando aprovação" e só entram no ar depois da
+  aprovação no painel do Railway.
+- **Fluxo de branches:** trabalha-se e commita-se direto no `staging`. A `main` é protegida no GitHub:
+  só recebe código por pull request `staging` → `main` (vale também para o dono do repositório; 0
+  aprovações exigidas). A `main` não dispara deploy no staging.
 - **Configuração do `app`:** pre-deploy `npm run db:deploy && npm run db:seed`; start `npm start`;
   healthcheck `/login` (120 s); 1 réplica. Build padrão do Railway (Railpack) com `npm run build`.
 - **Variáveis** (valores só no painel do Railway, nunca no git): `DATABASE_URL` (referência
@@ -209,3 +214,5 @@ o teste se o console do navegador registrar erro ou aviso não declarado).
 - `src/components/ui/` design system (Button, Chip, Menu, Dialogo…) · `src/components/admin/` tabela, busca, sidebar
 - `prisma/` schema, migrações e seed · `scripts/` admin, cobertura de CAs, carga
 - `tests/` integração · `e2e/` Playwright · `docs/` PRD, checklist manual e este andamento
+- `docs/JORNADAS.md` — o caminho de cada perfil (motorista, admin, super-admin) e o roteiro de validação
+  antes da produção; mudou um caminho no app, atualize lá também
