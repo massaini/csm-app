@@ -11,6 +11,8 @@ type Icone =
   | 'atendimentos'
   | 'motoristas'
   | 'bancadas'
+  | 'bancada'
+  | 'regiao'
   | 'administradores'
   | 'confirmacoes'
   | 'demonstrativos';
@@ -57,6 +59,20 @@ function IconeDoItem({ icone }: { icone: Icone }) {
           <rect x="9" y="9" width="5" height="5" rx="1" />
         </svg>
       );
+    case 'bancada':
+      return (
+        <svg {...comum}>
+          <path d="M2 6h12M3 6v7M13 6v7M2 9.5h12" />
+          <path d="M4 3h8l1 3H3z" />
+        </svg>
+      );
+    case 'regiao':
+      return (
+        <svg {...comum}>
+          <path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8Z" />
+          <circle cx="8" cy="6.5" r="1.5" />
+        </svg>
+      );
     case 'administradores':
       return (
         <svg {...comum}>
@@ -86,7 +102,13 @@ interface Item {
   emBreve?: boolean;
   apenasSuper?: boolean;
   /** grupo que abre no próprio menu lateral (RF25-CA9) */
-  filhos?: { href: string; rotulo: string }[];
+  filhos?: Filho[];
+}
+
+interface Filho {
+  href: string;
+  rotulo: string;
+  icone: Icone;
 }
 
 const ITENS: Item[] = [
@@ -98,8 +120,8 @@ const ITENS: Item[] = [
     rotulo: 'Bancadas e Regiões',
     icone: 'bancadas',
     filhos: [
-      { href: '/admin/bancadas', rotulo: 'Bancadas' },
-      { href: '/admin/regioes', rotulo: 'Regiões' },
+      { href: '/admin/bancadas', rotulo: 'Bancadas', icone: 'bancada' },
+      { href: '/admin/regioes', rotulo: 'Regiões', icone: 'regiao' },
     ],
   },
   {
@@ -117,15 +139,7 @@ const ITEM_DO_MENU =
   't-body-m flex min-h-[44px] items-center gap-md overflow-hidden whitespace-nowrap rounded-md px-base py-sm';
 
 /** Item que abre os subitens logo abaixo dele; começa aberto quando a tela atual é um deles. */
-function Grupo({
-  item,
-  filhos,
-  atual,
-}: {
-  item: Item;
-  filhos: { href: string; rotulo: string }[];
-  atual: string;
-}) {
+function Grupo({ item, filhos, atual }: { item: Item; filhos: Filho[]; atual: string }) {
   const dentro = filhos.some((f) => f.href === atual);
   const [aberto, setAberto] = useState(dentro);
   const idDaLista = useId();
@@ -156,12 +170,13 @@ function Grupo({
               <Link
                 href={f.href}
                 aria-current={atual === f.href ? 'page' : undefined}
-                className={`t-body-m flex items-center rounded-md py-sm pl-[44px] pr-md ${
+                className={`t-body-m flex min-h-[44px] items-center gap-md rounded-md py-sm pl-[28px] pr-md ${
                   atual === f.href
                     ? 'bg-elevated text-primary'
                     : 'text-text-secondary hover:bg-elevated/60'
                 }`}
               >
+                <IconeDoItem icone={f.icone} />
                 {f.rotulo}
               </Link>
             </li>

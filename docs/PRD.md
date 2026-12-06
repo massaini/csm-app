@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.11 — Erros em modal, menu lateral recolhido e painel responsivo |
-| Data | 2026-11-29 |
+| Versão | 0.12 — Ações em ícones (Inativar e Deletar) e ícones nos subitens do menu |
+| Data | 2026-12-05 |
 | Escopo | MVP: Fila (app do motorista + painel admin) |
 | Fonte de UI | Figma `TSxGXyq7qLD3K4aCGtfjZD` (protótipo validado pelo cliente) |
 | Status | Aguardando aprovação final |
@@ -450,9 +450,10 @@ Layout comum (`04 · Administrador`): Sidebar + área de conteúdo. A Sidebar fi
 - **RF25-CA4**: desativar uma bancada com senhas ativas é bloqueado. Desativar uma região com motoristas ativos também é bloqueado. Nos dois casos a mensagem informa a quantidade.
 - **RF25-CA5**: mudar o mapeamento não altera senhas já geradas.
 - **RF25-CA6**: identificação de bancada repetida no mesmo galpão e bairro repetido no mesmo código de região (sem diferenciar maiúsculas nem acentos) mostram erro.
-- **RF25-CA7**: cada card de galpão mostra no máximo 5 bancadas; com mais que isso, aparece "Ver mais (N)", que abre um modal com todas as bancadas do galpão, cada uma com renomear, Desativar/Reativar e Excluir.
+- **RF25-CA7**: cada card de galpão mostra no máximo 5 bancadas; com mais que isso, aparece "Ver mais (N)", que abre um modal com todas as bancadas do galpão, cada uma com renomear, Inativar/Reativar e Deletar (RF25-CA10).
 - **RF25-CA8**: Excluir, com confirmação, para bancada e região (P30). Bancada só sai sem histórico de senhas e fora do mapeamento (a mensagem diz quais regiões ela atende). Região só sai sem motoristas cadastrados, ativos ou não; o mapeamento dela sai junto e as senhas já geradas não mudam (snapshot). Nos outros casos, a mensagem pede para usar Desativar.
-- **RF25-CA9**: no menu lateral, "Bancadas e Regiões" é um grupo que abre e fecha no próprio menu, com os subitens Bancadas e Regiões; numa dessas telas ele já vem aberto, com o subitem marcado. O endereço antigo `/admin/bancadas-regioes` leva para Bancadas.
+- **RF25-CA9**: no menu lateral, "Bancadas e Regiões" é um grupo que abre e fecha no próprio menu, com os subitens Bancadas e Regiões; numa dessas telas ele já vem aberto, com o subitem marcado. O endereço antigo `/admin/bancadas-regioes` leva para Bancadas. Cada subitem tem um ícone ao lado do nome (Bancadas e Regiões), como o grupo.
+- **RF25-CA10**: nas listas de Bancadas, Regiões e Administradores, "Inativar" e "Deletar" são botões só com ícone (um círculo com X e uma lixeira), em vermelho. Ao passar o mouse, ou ao focar pelo teclado, uma dica mostra "Inativar" ou "Deletar"; Esc a esconde. O nome acessível é a dica mais o item ("Inativar bancada 07 do galpão F SDR"). "Reativar", de quem está inativo, continua em texto. A ação é a mesma de antes (Desativar e Excluir, com as mesmas regras e confirmações do RF25-CA4/CA8 e RF27-CA5); só o rótulo mudou. No menu "⋮" de Motoristas (RF24-CA8) os itens seguem em texto.
 
 **RF26 — Configurações**
 - **RF26-CA1**: campos editáveis e limites:
@@ -710,7 +711,7 @@ Regra: **todo CA tem um teste com o ID no nome** (ex.: `it('RF13-CA2: aceita Est
 |---|---|
 | **Unit** (Vitest, `Clock` falso) | Toda a 6.0 (fórmulas, KPIs, arredondamento, dia operacional e quinzena, incluindo 23:30 de São Paulo, código, transições, status efetivo). RF01-CA5 · RF05-CA5 · RF08-CA1 · RF09-CA1, CA2, CA3, CA6 · RF11-CA1 · RF13-CA1, CA7 · RF17-CA11 · RF22-CA3, CA4 · RF32-CA1, CA2 · RF35-CA1 · RNF04-CA4 |
 | **Integração** (Vitest + Postgres, `Clock` falso) | RF01-CA2, CA3, CA4 · RF02-CA1, CA2, CA4 · RF03-CA1, CA2 · RF04-CA1, CA2 · RF05-CA2 · RF06-CA1, CA2, CA3 · RF07-CA1, CA2, CA3, CA4 · RF08-CA2, CA3, CA4, CA5 · RF09-CA5, CA7, CA8 · RF10-CA1 a CA7 · RF12-CA2, CA3 · RF13-CA2, CA3, CA5, CA6 · RF15-CA1, CA2 · RF17-CA1, CA2, CA3, CA4, CA6, CA7 · RF18-CA1 a CA6 · RF19-CA1, CA2, CA3 · RF20-CA1, CA2, CA3, CA4, CA6 · RF22-CA2, CA5 · RF24-CA1 a CA7, CA9 · RF31-CA1, CA2, CA3 · RF25-CA1 a CA6, CA8 · RF26-CA1, CA2 · RF27-CA1, CA2, CA3, CA4, CA5 · RF32-CA1 a CA4, CA6 · RF33-CA1 · RF34-CA1 a CA5, CA7 · RF35-CA1, CA2, CA3 · RF28-CA1, CA2, CA3 · RF29-CA1 · RF30-CA3 · RNF01-CA2 · RNF02-CA1, CA2, CA3, CA4 · RNF06-CA1 |
-| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9 · RF26-CA3 · RF31-CA4 · RF32-CA1, CA5 · RF34-CA6 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RF36-CA1, CA2 · RNF04-CA1, CA2, CA5, CA6, CA7 |
+| **E2E** (Playwright, 2 contextos, `setGeolocation`) | RF01-CA1, CA6 · RF02-CA3 · RF04-CA3 · RF05-CA1, CA3, CA6 · RF08-CA6 · RF09-CA4 · RF11-CA2, CA3, CA4 · RF12-CA1 · RF13-CA4 · RF14-CA1 a CA6 · RF15-CA3, CA4 · RF16-CA1, CA2 · RF17-CA5, CA8, CA9, CA10 · RF20-CA5, CA7 · RF24-CA8 · RF25-CA7, CA9, CA10 · RF26-CA3 · RF31-CA4 · RF32-CA1, CA5 · RF34-CA6 · RF22-CA1 · RF23-CA2, CA3 · RF30-CA1, CA2 · RNF01-CA1 · RF36-CA1, CA2 · RNF04-CA1, CA2, CA5, CA6, CA7 |
 | **Carga** (`test:load`) | RNF01-CA3 |
 | **Manual** (`docs/checklist-manual.md`) | RF05-CA4 · RF23-CA1 · RNF01-CA4 · RNF02-CA5 · RNF04-CA3, com push e instalação reais em 1 Android e 1 iPhone |
 
@@ -832,6 +833,7 @@ Novos, feitos com os tokens e componentes acima:
 - Sidebar: item "Sair" e os itens novos do MVP; recolhida em 72 px com expansão no hover/foco, e menu ☰ no celular e no toque (RNF04-CA5/CA6).
 - Telas do painel abaixo de 1024 px (sem Figma): cartões no lugar das tabelas, indicadores em duas colunas e botões de ação em largura total (RNF04-CA7).
 - Erros de ações: modal no lugar do texto vermelho na tela (RF36).
+- Bancadas, Regiões e Administradores: "Desativar" e "Excluir" viram ícones com dica "Inativar" e "Deletar" (RF25-CA10); os subitens do menu lateral ganham ícones (RF25-CA9).
 - `171:95` e `172:170`: viram uma tela só, "Histórico" (P28), com as colunas das duas e o filtro de Status.
 - Listagens do admin: a barra de filtros do Figma dá lugar à busca com "Filtrar por", etiquetas e cabeçalhos ordenáveis (RF31).
 - Motoristas: ações no menu "⋮" da linha (RF24-CA8).
@@ -899,6 +901,7 @@ Cada linha traz o que o texto acima adota. As marcadas com **✔** foram confirm
 | 0.9 | 2026-11-28 | Ajustes na Fila: colunas Posição e Bancada separadas na Fila ao Vivo e no CSV (RF17-CA2/CA3); textos da liberação manual deixam claro que ela vale uma única entrada na fila (RF24-CA6, P09). |
 | 0.10 | 2026-11-29 | Ajustes do motorista: máscara e erro no campo da placa (RF08-CA1); "Sair" também na tela Gerar senha (RF04-CA3); "Tentar novamente" relê o GPS quando a localização bloqueia a geração (RF09-CA2/CA4). |
 | 0.11 | 2026-11-29 | Erros de ações em modal (RF36); menu lateral recolhido que expande (RNF04-CA5) e menu ☰ no celular/toque (RNF04-CA6); painel responsivo a partir de 360 px, com listas em cartões e "Ordenar por" (RNF04-CA2/CA7). |
+| 0.12 | 2026-12-05 | Inativar e Deletar como ícones com dica ao passar o mouse nas listas de Bancadas, Regiões e Administradores (RF25-CA10); ícones nos subitens Bancadas e Regiões do menu lateral (RF25-CA9). |
 
 ---
 

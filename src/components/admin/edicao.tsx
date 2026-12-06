@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { BotaoDeIcone } from '@/components/admin/botao-de-icone';
 import { BotaoDaTabela } from '@/components/admin/comum';
 
 /** Campo compacto (40 px) das telas de Bancadas e Regiões. */
@@ -112,7 +113,10 @@ export function FormUmCampo({
   );
 }
 
-/** Ações em linha de um cadastro: Desativar/Reativar e Excluir lado a lado. */
+/**
+ * Ações em linha de um cadastro: Inativar (ícone) ou Reativar (texto) e Deletar (ícone), lado a
+ * lado; os ícones mostram a dica ao passar o mouse.
+ */
 export function AcoesDoCadastro({
   ativa,
   nome,
@@ -130,16 +134,14 @@ export function AcoesDoCadastro({
   return (
     <span className="flex shrink-0 items-center gap-sm">
       {extra}
-      <BotaoDaTabela
-        perigo={ativa}
-        aria-label={`${ativa ? 'Desativar' : 'Reativar'} ${nome}`}
-        onClick={aoAlternar}
-      >
-        {ativa ? 'Desativar' : 'Reativar'}
-      </BotaoDaTabela>
-      <BotaoDaTabela perigo aria-label={`Excluir ${nome}`} onClick={aoExcluir}>
-        Excluir
-      </BotaoDaTabela>
+      {ativa ? (
+        <BotaoDeIcone icone="inativar" dica="Inativar" nome={nome} onClick={aoAlternar} />
+      ) : (
+        <BotaoDaTabela aria-label={`Reativar ${nome}`} onClick={aoAlternar}>
+          Reativar
+        </BotaoDaTabela>
+      )}
+      <BotaoDeIcone icone="deletar" dica="Deletar" nome={nome} onClick={aoExcluir} />
     </span>
   );
 }

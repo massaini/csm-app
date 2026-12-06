@@ -206,7 +206,7 @@ test('RF31-CA1 / RF31-CA2 / RF31-CA3: busca por campo, subfiltro com etiqueta e 
   await expect(admin).toHaveURL(/\/admin\/motoristas$/); // nada vai para a URL (RF31-CA4)
 });
 
-test('RF25-CA7: o card mostra 5 bancadas; "Ver mais" abre todas, com Desativar em cada uma', async ({
+test('RF25-CA7: o card mostra 5 bancadas; "Ver mais" abre todas, com Inativar em cada uma', async ({
   browser,
 }) => {
   const [galpao] = await sql<{ id: number }>('SELECT id FROM "Galpao" LIMIT 1');
@@ -226,18 +226,65 @@ test('RF25-CA7: o card mostra 5 bancadas; "Ver mais" abre todas, com Desativar e
     card.getByRole('button', { name: 'Ver mais bancadas do galpão F SDR' }),
   ).toContainText('1');
 
-  // o modal lista todas e mantém o Desativar de cada uma
+  // o modal lista todas e mantém o Inativar de cada uma
   await card.getByRole('button', { name: 'Ver mais bancadas do galpão F SDR' }).click();
   const modal = admin.getByRole('dialog', { name: 'Bancadas · F SDR' });
   await expect(modal.getByRole('button', { name: /^Renomear Bancada/ })).toHaveCount(6);
-  await expect(modal.getByRole('button', { name: /^Desativar bancada/ })).toHaveCount(6);
-  await modal.getByRole('button', { name: 'Desativar bancada 12 do galpão F SDR' }).click();
+  await expect(modal.getByRole('button', { name: /^Inativar bancada/ })).toHaveCount(6);
+  await modal.getByRole('button', { name: 'Inativar bancada 12 do galpão F SDR' }).click();
   await expect(modal.getByText('Inativa')).toBeVisible();
   await expect(
     modal.getByRole('button', { name: 'Reativar bancada 12 do galpão F SDR' }),
   ).toBeVisible();
   await modal.getByRole('button', { name: 'Fechar' }).click();
   await expect(modal).toBeHidden();
+});
+
+test('RF25-CA10: Inativar e Deletar são ícones; a dica aparece com o mouse e com o teclado', async ({
+  browser,
+}) => {
+  const admin = await (await contextoAdmin(browser)).newPage();
+  await entrarAdmin(admin);
+  await admin.goto('/admin/bancadas');
+  const inativar = admin.getByRole('button', { name: 'Inativar bancada 07 do galpão F SDR' });
+  const deletar = admin.getByRole('button', { name: 'Deletar bancada 07 do galpão F SDR' });
+  // só ícone: nenhum texto visível nos botões
+  await expect(inativar).toHaveText('');
+  await expect(deletar).toHaveText('');
+  await expect(inativar.locator('svg')).toBeVisible();
+  await expect(deletar.locator('svg')).toBeVisible();
+
+  const dica = (texto: string) => admin.getByText(texto, { exact: true });
+  await expect(dica('Inativar')).toHaveCount(0);
+  await inativar.hover();
+  await expect(dica('Inativar')).toBeVisible();
+  await deletar.hover();
+  await expect(dica('Deletar')).toBeVisible();
+  await expect(dica('Inativar')).toHaveCount(0);
+  await admin.mouse.move(900, 700);
+  await expect(dica('Deletar')).toHaveCount(0);
+
+  // teclado: Tab até o botão mostra a dica; Esc a esconde
+  await inativar.focus();
+  await admin.keyboard.press('Tab');
+  await expect(deletar).toBeFocused();
+  await expect(dica('Deletar')).toBeVisible();
+  await admin.keyboard.press('Escape');
+  await expect(dica('Deletar')).toHaveCount(0);
+
+  // inativar troca o ícone por "Reativar", em texto, e a dica não fica presa
+  await inativar.click();
+  await expect(
+    admin.getByRole('button', { name: 'Reativar bancada 07 do galpão F SDR' }),
+  ).toHaveText('Reativar');
+  await expect(dica('Inativar')).toHaveCount(0);
+
+  // o mesmo vale na tabela de Administradores
+  await admin.goto('/admin/administradores');
+  const ana = admin.getByRole('row').filter({ hasText: 'Ana Admin' });
+  await expect(ana.getByRole('button', { name: 'Inativar Ana Admin' })).toHaveText('');
+  await expect(ana.getByRole('button', { name: 'Deletar Ana Admin' })).toHaveText('');
+  await expect(ana.getByRole('button', { name: 'Redefinir senha' })).toBeVisible(); // as demais seguem em texto
 });
 
 test('RF25-CA9: "Bancadas e Regiões" abre no menu lateral com Bancadas e Regiões', async ({
@@ -260,6 +307,13 @@ test('RF25-CA9: "Bancadas e Regiões" abre no menu lateral com Bancadas e Regiõ
     'aria-current',
     'page',
   );
+  // cada subitem tem o seu ícone ao lado do nome
+  await expect(
+    menu.getByRole('link', { name: 'Regiões', exact: true }).locator('svg'),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole('link', { name: 'Bancadas', exact: true }).locator('svg'),
+  ).toBeVisible();
   await menu.getByRole('link', { name: 'Bancadas', exact: true }).click();
   await expect(admin.getByRole('heading', { level: 1, name: 'Bancadas' })).toBeVisible();
 

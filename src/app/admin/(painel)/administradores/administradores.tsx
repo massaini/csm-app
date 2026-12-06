@@ -11,6 +11,7 @@ import {
   type EstadoBusca,
   type Ordem,
 } from '@/components/admin/busca';
+import { BotaoDeIcone } from '@/components/admin/botao-de-icone';
 import {
   BotaoDaTabela,
   CabecalhoDaTela,
@@ -192,22 +193,24 @@ export function Administradores({ admins, meuId }: { admins: Admin[]; meuId: num
                     <BotaoDaTabela onClick={() => setPendente({ tipo: 'redefinir', a })}>
                       Redefinir senha
                     </BotaoDaTabela>
-                    <BotaoDaTabela perigo onClick={() => setPendente({ tipo: 'desativar', a })}>
-                      Desativar
-                    </BotaoDaTabela>
+                    <BotaoDeIcone
+                      icone="inativar"
+                      dica="Inativar"
+                      nome={a.nome}
+                      onClick={() => setPendente({ tipo: 'desativar', a })}
+                    />
                   </>
                 ) : (
                   <BotaoDaTabela onClick={() => void reativar(a)}>Reativar</BotaoDaTabela>
                 )}
                 {/* RF27-CA5: nem o super-admin nem a própria conta */}
                 {a.papel === 'SUPER_ADMIN' || a.id === meuId ? null : (
-                  <BotaoDaTabela
-                    perigo
-                    aria-label={`Excluir ${a.nome}`}
+                  <BotaoDeIcone
+                    icone="deletar"
+                    dica="Deletar"
+                    nome={a.nome}
                     onClick={() => setPendente({ tipo: 'excluir', a })}
-                  >
-                    Excluir
-                  </BotaoDaTabela>
+                  />
                 )}
               </div>
             </td>
